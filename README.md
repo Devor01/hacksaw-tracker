@@ -1,0 +1,62 @@
+# Hacksaw tracker
+
+A rough, free signal for two questions about Hacksaw AB:
+
+1. **Market share:** are Hacksaw's slots holding, gaining or losing share of play?
+2. **Market growth:** is slot gambling growing, and is it moving between crypto sites and licensed ones?
+
+Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Claude usage is involved.
+
+## What it tracks
+
+| Source | What | How | Needs |
+|---|---|---|---|
+| Spindex | Hacksaw's share of slot plays on 9 crypto casinos (Stake, Roobet, …) | Manual: weekly copy-paste (see below) | Nothing |
+| Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
+| Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
+| Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
+| CoinGecko | Bitcoin price, as a control | Automatic | Nothing |
+| Hacksaw reports | Quarterly revenue | Manual: `data/manual/quarterly.csv` | Nothing |
+| Events | Regulation changes, company news; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
+
+Spindex's terms forbid automated scraping without their permission, so its numbers go in by hand. If Spindex gives you permission or an API, the copy-paste step can be replaced with an automatic collector.
+
+## One-time setup
+
+1. **GitHub account and repository.** Create a free account at github.com, then a new repository (e.g. `hacksaw-tracker`).
+   - *Public* repository: the dashboard gets a free web link (GitHub Pages). Anyone with the link can see it.
+   - *Private* repository: GitHub Pages needs a paid plan, but collection still works; open the dashboard locally instead (see "Preview on your PC").
+2. **Upload the files.** On the repository page: Add file → Upload files, and drag in everything from this folder. If the hidden `.github` folder doesn't come along, use Add file → Create new file, name it `.github/workflows/collect.yml` and paste in that file's contents.
+3. **Turn on the dashboard link (public repos).** Settings → Pages → Source: "Deploy from a branch" → Branch `main`, folder `/docs` → Save. The link shows up on that page after a minute.
+4. **Kick keys.** On kick.com: account Settings → Developer → create an app (any name; redirect URL can be `http://localhost`). Copy its Client ID and Client Secret. In the GitHub repository: Settings → Secrets and variables → Actions → New repository secret, once for `KICK_CLIENT_ID` and once for `KICK_CLIENT_SECRET`.
+5. **Twitch keys (optional).** At dev.twitch.tv/console/apps: Register your application (category "Analytics Tool", redirect URL `http://localhost`), then copy the Client ID and create a New Secret. Add them as secrets `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`.
+6. **First run.** Actions tab → "collect" → Run workflow. After that it runs by itself every 3 hours.
+
+Keys stay in GitHub's encrypted secrets; they are never written into the files.
+
+## Weekly: add a Spindex reading
+
+1. Open https://spindex.net/providers in a browser.
+2. Select all text on the page (Ctrl+A) and copy it.
+3. In the repository, open `data/manual/spindex-paste.txt`, click the pencil, paste, and commit.
+
+The next run reads the top-20 providers' 30-day plays into `data/manual/spindex.csv` and empties the paste file. Partner studios counted as Hacksaw are listed under `hacksawGroup` in `config.json`.
+
+## Adding things
+
+- **A number by hand** (regulator statistics, a peer's quarterly results): add a line to `data/manual/quarterly.csv` in the format `date,source,metric,series,value`, e.g. `2026-09-30,ukgc,online_slots_ggy_gbp_m,UK,123.4`. It shows up in the "Latest values" table; ask Claude to add a chart for it.
+- **An event:** add a line to `data/manual/events.csv`: `date,region,channel,event,url`, where channel is `regulated`, `crypto` or `company`.
+- **A new automatic source:** add a script to `collectors/` that writes rows with the same five columns (`time,source,metric,series,value`) to its own file in `data/`. `run.ps1` runs every script in that folder; one failing does not stop the others.
+
+## Preview on your PC
+
+Run `powershell -ExecutionPolicy Bypass -File tools/serve.ps1` and open http://localhost:8080. `run.ps1` collects fresh data locally (Kick and Twitch are skipped unless their keys are set as environment variables).
+
+## Files
+
+- `run.ps1`: runs all collectors, then `build.ps1`
+- `build.ps1`: rolls the data up to one value per series per day and writes `docs/data.js`
+- `collectors/`: one script per source
+- `data/`: collected data (`data/manual/` is typed in by hand)
+- `docs/index.html`: the dashboard
+- `.github/workflows/collect.yml`: the 3-hourly schedule

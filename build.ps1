@@ -1,0 +1,44 @@
+# Rolls every data file up to one value per series per day and writes docs/data.js for the dashboard.
+. (Join-Path $PSScriptRoot 'lib/common.ps1')
+
+$files = @(Get-ChildItem -Path $DataDir -Filter *.csv -File) +
+         @(Get-ChildItem -Path (Join-Path $DataDir 'manual') -Filter *.csv -File | Where-Object { $_.Name -ne 'events.csv' })
+
+$agg = @{}
+foreach ($f in $files) {
+    foreach ($r in (Import-Csv -Path $f.FullName)) {
+        if (-not $r.time -or -not $r.value) { continue }
+        $v = 0.0
+        if (-not [double]::TryParse($r.value, [System.Globalization.NumberStyles]::Float, $Inv, [ref]$v)) { continue }
+        $day = $r.time.Substring(0, 10)
+        $key = "$($r.source)|$($r.metric)|$($r.series)"
+        if (-not $agg.ContainsKey($key)) {
+            $agg[$key] = @{ source = $r.source; metric = $r.metric; series = $r.series; days = @{} }
+        }
+        $days = $agg[$key].days
+        if ($days.ContainsKey($day)) { $days[$day][0] += $v; $days[$day][1] += 1 } else { $days[$day] = @($v, 1) }
+    }
+}
+
+$series = foreach ($key in ($agg.Keys | Sort-Object)) {
+    $a = $agg[$key]
+    $points = foreach ($day in ($a.days.Keys | Sort-Object)) {
+        $sc = $a.days[$day]
+        [ordered]@{ d = $day; v = [math]::Round($sc[0] / $sc[1], 4) }
+    }
+    [ordered]@{ source = $a.source; metric = $a.metric; series = $a.series; points = @($points) }
+}
+
+$events = @()
+$eventsFile = Join-Path $DataDir 'manual/events.csv'
+if (Test-Path $eventsFile) { $events = @(Import-Csv -Path $eventsFile | Sort-Object date) }
+
+$out = [ordered]@{
+    generated = Get-UtcStamp
+    config    = Get-TrackerConfig
+    series    = @($series)
+    events    = $events
+}
+$json = ConvertTo-Json -InputObject $out -Depth 8 -Compress
+Set-Content -Path (Join-Path $Root 'docs/data.js') -Value ('window.TRACKER = ' + $json + ';') -Encoding UTF8
+Write-Host "built docs/data.js: $(@($series).Count) series, $($events.Count) events"

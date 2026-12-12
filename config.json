@@ -1,0 +1,20 @@
+{
+  "hacksawGroup": ["Hacksaw Gaming", "Backseat Gaming"],
+  "shareProviders": ["Pragmatic Play", "Nolimit City"],
+  "kick": {
+    "categoryName": "Slots & Casino",
+    "categoryId": null,
+    "maxPages": 20,
+    "maxPagesPlatform": 60
+  },
+  "twitch": {
+    "games": ["Slots", "Virtual Casino"],
+    "maxPages": 30
+  },
+  "webrank": {
+    "domains": ["stake.com", "roobet.com", "shuffle.com", "gamdom.com", "rollbit.com", "bc.game"]
+  },
+  "crypto": {
+    "coins": { "bitcoin": "BTC" }
+  }
+}
