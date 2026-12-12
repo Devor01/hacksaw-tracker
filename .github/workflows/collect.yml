@@ -4,6 +4,17 @@ on:
   schedule:
     - cron: "17 */3 * * *"   # every 3 hours; GitHub may start it a few minutes late
   workflow_dispatch: {}      # adds a "Run workflow" button on the Actions tab
+  push:                      # also runs right after a change or a Spindex paste is committed
+    branches: [main]         # (the run's own data commits never start another run)
+    paths:
+      - ".github/workflows/collect.yml"
+      - "config.json"
+      - "run.ps1"
+      - "build.ps1"
+      - "lib/**"
+      - "collectors/**"
+      - "docs/index.html"
+      - "data/manual/**"
 
 permissions:
   contents: write

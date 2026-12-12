@@ -30,7 +30,7 @@ Spindex's terms forbid automated scraping without their permission, so its numbe
 3. **Turn on the dashboard link (public repos).** Settings → Pages → Source: "Deploy from a branch" → Branch `main`, folder `/docs` → Save. The link shows up on that page after a minute.
 4. **Kick keys.** On kick.com: account Settings → Developer → create an app (any name; redirect URL can be `http://localhost`). Copy its Client ID and Client Secret. In the GitHub repository: Settings → Secrets and variables → Actions → New repository secret, once for `KICK_CLIENT_ID` and once for `KICK_CLIENT_SECRET`.
 5. **Twitch keys (optional).** At dev.twitch.tv/console/apps: Register your application (category "Analytics Tool", redirect URL `http://localhost`), then copy the Client ID and create a New Secret. Add them as secrets `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`.
-6. **First run.** Actions tab → "collect" → Run workflow. After that it runs by itself every 3 hours.
+6. **First run.** Actions tab → "collect" → Run workflow. After that it runs by itself every 3 hours, and right after any change to the scripts, the settings or the hand-entered data is committed.
 
 Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
@@ -39,9 +39,9 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 1. In the repository, open `data/manual/spindex-paste.txt` and click the pencil to edit it.
 2. In another tab, open https://spindex.net/providers. Select all (Ctrl+A), copy, and paste it into the file.
 3. Click "Next →" on Spindex and do the same for pages 2 to 5, pasting each one below the last. Hacksaw's bigger OpenRGS studios are on pages 3 to 5.
-4. Commit.
+4. Commit. A run starts by itself within a minute, and the reading is on the dashboard a minute or two after that.
 
-The next run reads every provider's 30-day plays into `data/manual/spindex.csv` and empties the paste file. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
+That run reads every provider's 30-day plays into `data/manual/spindex.csv` and empties the paste file. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
 
