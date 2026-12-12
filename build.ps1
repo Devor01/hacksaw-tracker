@@ -24,7 +24,9 @@ $series = foreach ($key in ($agg.Keys | Sort-Object)) {
     $a = $agg[$key]
     $points = foreach ($day in ($a.days.Keys | Sort-Object)) {
         $sc = $a.days[$day]
-        [ordered]@{ d = $day; v = [math]::Round($sc[0] / $sc[1], 4) }
+        $pt = [ordered]@{ d = $day; v = [math]::Round($sc[0] / $sc[1], 4) }
+        if ($sc[1] -gt 1) { $pt.n = $sc[1] }   # readings behind the average; the dashboard skips Kick/Twitch days that are still filling
+        $pt
     }
     [ordered]@{ source = $a.source; metric = $a.metric; series = $a.series; points = @($points) }
 }
