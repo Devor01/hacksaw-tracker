@@ -37,7 +37,7 @@
   .tile .label { color: var(--text-secondary); font-size: 12px; }
   .tile .value { font-size: 28px; font-weight: 600; margin: 4px 0 2px; }
   .tile .delta { font-size: 12px; color: var(--text-secondary); }
-  .up { color: var(--up); } .down { color: var(--down); }
+  .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--text-secondary); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 12px; }
   .card h3 { font-size: 15px; margin: 0 0 2px; }
   .card p.what { color: var(--text-secondary); font-size: 12px; margin: 0 0 10px; }
@@ -66,9 +66,16 @@
   <div class="grid">
     <div class="card">
       <h3>Share of crypto-casino slot plays</h3>
-      <p class="what">Spindex 30-day plays across 9 crypto casinos, entered by hand. Each share is out of the providers recorded on that date. "Hacksaw + partners" adds the partner studios listed in config.json.</p>
+      <p class="what">Spindex 30-day plays across 9 crypto casinos, entered by hand. Each share is out of the combined plays of that day's 20 biggest providers, so copying extra pages doesn't move it. Hacksaw's own games and its OpenRGS studios are separate lines.</p>
       <div class="chart"><canvas id="c-share" aria-label="Provider share of crypto-casino slot plays over time"></canvas></div>
-      <div class="empty" hidden>No Spindex readings yet. Add rows to data/manual/spindex.csv.</div>
+      <div class="empty" hidden>No full Spindex reading yet. A reading needs at least page 1 of the providers list.</div>
+    </div>
+    <div class="card">
+      <h3>Hacksaw's OpenRGS studios</h3>
+      <p class="what">Outside studios that publish through Hacksaw's OpenRGS platform for a revenue share, on the same base as the share chart. A studio that leaves gets its own line, like Backseat Gaming, which moved to its own platform in September 2026.</p>
+      <div class="chart"><canvas id="c-rgs" aria-label="Share of crypto-casino slot plays for Hacksaw's OpenRGS studios"></canvas></div>
+      <div class="empty" hidden>No OpenRGS studios in the Spindex readings yet. Most sit on pages 3 to 5 of the providers list.</div>
+      <table id="rgs" style="margin-top:12px"><thead><tr><th>Studio</th><th style="text-align:right">30-day plays</th><th style="text-align:right">vs previous reading</th></tr></thead><tbody></tbody></table>
     </div>
   </div>
 
@@ -162,28 +169,44 @@
   }
 
   // ---- derived series -------------------------------------------------------
-  function shareSeries() {
-    const group = new Set(cfg.hacksawGroup || []);
-    const named = cfg.shareProviders || [];
+  // Spindex: every share is out of the combined plays of that day's 20 biggest providers, so copying
+  // extra pages (to pick up the smaller OpenRGS studios) does not move the base.
+  const ownSet = new Set(cfg.hacksawOwn || ['Hacksaw Gaming']);
+  const rgsNow = cfg.openRgs || [];
+  const rgsLeft = cfg.openRgsLeft || {};
+  const isRgs = (name, d) => rgsNow.includes(name) || (name in rgsLeft && d < rgsLeft[name]);
+  const named = (cfg.shareProviders || []).slice(0, 4);
+  const readings = (function () {
     const byDate = {};
     for (const s of all('spindex', 'plays_30d')) for (const p of s.points) (byDate[p.d] = byDate[p.d] || {})[s.series] = p.v;
-    const out = [{ name: 'Hacksaw + partners', color: '--series-1', points: [] }]
-      .concat(named.map((n, i) => ({ name: n, color: '--series-' + (i + 2), points: [] })))
-      .concat([{ name: 'Other providers recorded', color: '--neutral', points: [] }]);
-    for (const d of Object.keys(byDate).sort()) {
+    const sum = list => list.reduce((a, v) => a + v, 0);
+    return Object.keys(byDate).sort().map(d => {
       const row = byDate[d];
-      const total = Object.values(row).reduce((a, b) => a + b, 0);
-      if (!total) continue;
-      let hs = 0, other = 0; const nm = {};
-      for (const [k, v] of Object.entries(row)) {
-        if (group.has(k)) hs += v; else if (named.includes(k)) nm[k] = v; else other += v;
-      }
-      const x = ts(d);
-      out[0].points.push({ x, y: 100 * hs / total });
-      named.forEach((n, i) => out[i + 1].points.push({ x, y: 100 * (nm[n] || 0) / total }));
-      out[out.length - 1].points.push({ x, y: 100 * other / total });
-    }
-    return out;
+      const top = Object.entries(row).sort((a, b) => b[1] - a[1]).slice(0, 20);
+      if (top.length < 20) return null; // no copy of page 1 that day, so no base to divide by
+      const ownNames = Object.keys(row).filter(k => ownSet.has(k));
+      const rgsNames = Object.keys(row).filter(k => isRgs(k, d));
+      return {
+        d, row, base: sum(top.map(e => e[1])),
+        own: ownNames.length ? sum(ownNames.map(k => row[k])) : null,
+        rgs: rgsNames.length ? sum(rgsNames.map(k => row[k])) : null, // null: OpenRGS pages not copied that day
+        other: sum(top.filter(([k]) => !ownSet.has(k) && !isRgs(k, d) && !named.includes(k)).map(e => e[1]))
+      };
+    }).filter(Boolean);
+  })();
+  const shareLine = (name, color, f) => ({ name, color,
+    points: readings.filter(r => f(r) != null).map(r => ({ x: ts(r.d), y: 100 * f(r) / r.base })) });
+  const plays = n => r => (n in r.row ? r.row[n] : null);
+  function shareSeries() {
+    return [shareLine('Hacksaw own games', '--series-1', r => r.own),
+            shareLine('Hacksaw OpenRGS studios', '--series-2', r => r.rgs)]
+      .concat(named.map((n, i) => shareLine(n, '--series-' + (i + 3), plays(n))))
+      .concat([shareLine('Other top-20 providers', '--neutral', r => r.other)]);
+  }
+  function openRgsSeries() {
+    return [shareLine('Hacksaw OpenRGS studios', '--series-2', r => r.rgs)]
+      .concat(Object.keys(rgsLeft).slice(0, 2).map((n, i) =>
+        shareLine(n + ' (left OpenRGS ' + rgsLeft[n] + ')', i ? '--series-8' : '--series-7', plays(n))));
   }
 
   const LANG_SLOTS = { en: 1, pt: 2, es: 3, de: 4, tr: 5, ru: 6, fr: 7 };
@@ -317,12 +340,15 @@
   const tiles = [];
   const tile = (label, value, sub) => tiles.push(`<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="delta">${sub}</div></div>`);
 
-  const share = shareSeries()[0].points;
-  if (share.length) {
-    const cur = share[share.length - 1], prev = share[share.length - 2];
-    tile('Hacksaw share of crypto slot plays', fmtPct(cur.y),
-      prev ? delta(cur.y - prev.y, v => v.toFixed(1) + ' pp', 'since ' + fmtDate(prev.x)) : 'one reading so far (' + fmtDate(cur.x) + ')');
-  } else tile('Hacksaw share of crypto slot plays', '–', 'no readings yet');
+  const shares = shareSeries();
+  function shareTile(label, pts, dp) {
+    if (!pts.length) return tile(label, '–', 'no readings yet');
+    const cur = pts[pts.length - 1], prev = pts[pts.length - 2];
+    tile(label, cur.y.toFixed(dp) + '%',
+      prev ? delta(cur.y - prev.y, v => v.toFixed(dp) + ' pp', 'since ' + fmtDate(prev.x)) : 'one reading so far (' + fmtDate(cur.x) + ')');
+  }
+  shareTile('Hacksaw own games, share of crypto slot plays', shares[0].points, 1);
+  shareTile('Hacksaw OpenRGS studios, share of plays', shares[1].points, 2);
 
   for (const [label, pts] of [['Kick slot viewers, 7-day average', toXY(get('kick', 'viewers', 'slots_casino'))],
                               ['Twitch slot viewers, 7-day average', sumByDate(all('twitch', 'viewers'))]]) {
@@ -341,7 +367,8 @@
 
   // ---- draw ---------------------------------------------------------------------
   document.getElementById('updated').textContent = 'Data built ' + T.generated.replace('T', ' ').replace('Z', ' UTC') + '. Collection runs every 3 hours.';
-  lineChart('c-share', shareSeries(), { fmt: fmtPct });
+  lineChart('c-share', shares, { fmt: fmtPct });
+  lineChart('c-rgs', openRgsSeries(), { fmt: v => v.toFixed(2) + '%' });
   lineChart('c-streams', [
     { name: 'Kick (Slots & Casino)', color: '--series-1', points: toXY(get('kick', 'viewers', 'slots_casino')) },
     { name: 'Twitch (Slots + Virtual Casino)', color: '--series-2', points: sumByDate(all('twitch', 'viewers')) }
@@ -357,6 +384,21 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   document.querySelector('#events tbody').innerHTML = (T.events || []).map((e, i) =>
     `<tr><td>${i + 1}</td><td>${esc(e.date)}</td><td>${esc(e.region)}</td><td>${esc(e.channel)}</td><td>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.event)}</a>` : esc(e.event)}</td></tr>`).join('');
+  (function openRgsTable() {
+    const tbody = document.querySelector('#rgs tbody');
+    const last = readings[readings.length - 1], prev = readings[readings.length - 2];
+    if (!last) { tbody.innerHTML = '<tr><td colspan="3" class="muted">No readings yet.</td></tr>'; return; }
+    document.querySelector('#rgs thead th:nth-child(2)').textContent = '30-day plays, ' + last.d;
+    const int = v => Math.round(v).toLocaleString('en-US');
+    const rows = rgsNow.map(n => ({ n, left: '' })).concat(Object.keys(rgsLeft).map(n => ({ n, left: rgsLeft[n] })))
+      .map(r => Object.assign(r, { v: last.row[r.n], p: prev ? prev.row[r.n] : undefined }))
+      .sort((a, b) => (!!a.left - !!b.left) || ((b.v || 0) - (a.v || 0)));
+    tbody.innerHTML = rows.map(r => {
+      const chg = r.v != null && r.p ? delta(100 * (r.v - r.p) / r.p, v => v.toFixed(0) + '%', '') : '–';
+      const left = r.left ? ` <span class="muted">(left OpenRGS ${esc(r.left)})</span>` : '';
+      return `<tr><td>${esc(r.n)}${left}</td><td class="num">${r.v == null ? 'not copied' : int(r.v)}</td><td class="num">${chg}</td></tr>`;
+    }).join('');
+  })();
   document.querySelector('#latest tbody').innerHTML = T.series.filter(s => s.points.length).map(s => {
     const p = s.points[s.points.length - 1];
     return `<tr><td>${esc(s.source)} · ${esc(s.metric)} · ${esc(s.series)}</td><td>${esc(p.d)}</td><td class="num">${fmtFor(s.metric)(p.v)}</td></tr>`;

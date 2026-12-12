@@ -1,5 +1,8 @@
 {
-  "hacksawGroup": ["Hacksaw Gaming", "Backseat Gaming"],
+  "_studiosNote": "Names exactly as Spindex spells them. openRgs: studios that release games through Hacksaw's OpenRGS today. openRgsLeft: studios that left, with the date they left; they count as OpenRGS before that date. shareProviders: up to 4 rivals drawn as their own line.",
+  "hacksawOwn": ["Hacksaw Gaming"],
+  "openRgs": ["Kitsune Studios", "NowNow Gaming", "Bullshark Games", "Chaos Clinic", "Jinx Gaming", "Zerplaay Games", "Pineapple Play", "Foxhound Games", "Aloha Gaming", "Good Times Studios"],
+  "openRgsLeft": { "Backseat Gaming": "2026-09-09" },
   "shareProviders": ["Pragmatic Play", "Nolimit City"],
   "kick": {
     "categoryName": "Slots & Casino",

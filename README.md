@@ -11,7 +11,7 @@ Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Cl
 
 | Source | What | How | Needs |
 |---|---|---|---|
-| Spindex | Hacksaw's share of slot plays on 9 crypto casinos (Stake, Roobet, …) | Manual: weekly copy-paste (see below) | Nothing |
+| Spindex | Share of slot plays on 9 crypto casinos (Stake, Roobet, …), with Hacksaw's own games and its OpenRGS studios kept apart | Manual: weekly copy-paste (see below) | Nothing |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
@@ -36,11 +36,14 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
 ## Weekly: add a Spindex reading
 
-1. Open https://spindex.net/providers in a browser.
-2. Select all text on the page (Ctrl+A) and copy it.
-3. In the repository, open `data/manual/spindex-paste.txt`, click the pencil, paste, and commit.
+1. In the repository, open `data/manual/spindex-paste.txt` and click the pencil to edit it.
+2. In another tab, open https://spindex.net/providers. Select all (Ctrl+A), copy, and paste it into the file.
+3. Click "Next →" on Spindex and do the same for pages 2 to 5, pasting each one below the last. Hacksaw's bigger OpenRGS studios are on pages 3 to 5.
+4. Commit.
 
-The next run reads the top-20 providers' 30-day plays into `data/manual/spindex.csv` and empties the paste file. Partner studios counted as Hacksaw are listed under `hacksawGroup` in `config.json`.
+The next run reads every provider's 30-day plays into `data/manual/spindex.csv` and empties the paste file. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
+
+Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
 
 ## Adding things
 
