@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hacksaw tracker</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff; --page: #f9f9f9;
+    --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.10);
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+    --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+    --neutral: #9c9c9c; --up: #006c10; --down: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1: #191919; --page: #0b0b0b;
+      --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+      --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+      --neutral: #666666; --up: #53c556; --down: #eb6263;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; padding: 24px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); margin: 32px 0 10px; font-weight: 600; }
+  .sub { color: var(--text-secondary); margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 20px; }
+  .tile, .card, .note { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 12px; }
+  .tile .value { font-size: 28px; font-weight: 600; margin: 4px 0 2px; }
+  .tile .delta { font-size: 12px; color: var(--text-secondary); }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: 12px; }
+  .card h3 { font-size: 15px; margin: 0 0 2px; }
+  .card p.what { color: var(--text-secondary); font-size: 12px; margin: 0 0 10px; }
+  .chart { position: relative; height: 260px; }
+  .empty { display: flex; align-items: center; justify-content: center; height: 260px; color: var(--text-secondary); border: 1px dashed var(--axis); border-radius: 8px; text-align: center; padding: 16px; }
+  .empty[hidden] { display: none; }
+  .note { color: var(--text-secondary); font-size: 13px; }
+  .note p { margin: 0 0 6px; } .note p:last-child { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  a { color: var(--series-1); }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .viz-root { padding: 14px; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <h1>Hacksaw tracker</h1>
+  <p class="sub" id="updated">No data file found. Run run.ps1 to build docs/data.js.</p>
+
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Market share</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Share of crypto-casino slot plays</h3>
+      <p class="what">Spindex 30-day plays across 9 crypto casinos, entered by hand. Each share is out of the providers recorded on that date. "Hacksaw + partners" adds the partner studios listed in config.json.</p>
+      <div class="chart"><canvas id="c-share" aria-label="Provider share of crypto-casino slot plays over time"></canvas></div>
+      <div class="empty" hidden>No Spindex readings yet. Add rows to data/manual/spindex.csv.</div>
+    </div>
+  </div>
+
+  <h2>Market growth</h2>
+  <div class="note">
+    <p><strong>Reading these together.</strong> When a country licenses or bans online casinos, players move between offshore crypto sites and licensed ones. Check the numbered events (dashed lines) before reading a jump as real growth or decline.</p>
+    <p>Kick slot streams are mostly crypto casinos; Twitch only allows licensed sites. Kick viewers by language helps pin a move on a country (Portuguese is mostly Brazil).</p>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div class="card">
+      <h3>Slot streaming viewers: Kick vs Twitch</h3>
+      <p class="what">Average concurrent viewers per day. Kick: Slots &amp; Casino. Twitch: Slots + Virtual Casino (licensed sites only).</p>
+      <div class="chart"><canvas id="c-streams" aria-label="Kick and Twitch slot streaming viewers"></canvas></div>
+      <div class="empty" hidden>Waiting for Kick or Twitch API keys (see README).</div>
+    </div>
+    <div class="card">
+      <h3>Kick slot viewers by language</h3>
+      <p class="what">Average concurrent viewers per day, top four stream languages plus the rest.</p>
+      <div class="chart"><canvas id="c-lang" aria-label="Kick slot viewers by stream language"></canvas></div>
+      <div class="empty" hidden>Waiting for Kick API keys (see README).</div>
+    </div>
+    <div class="card">
+      <h3>Slots' share of all Kick viewing</h3>
+      <p class="what">Slots &amp; Casino viewers as a share of every live viewer on Kick. Separates slot growth from Kick simply growing.</p>
+      <div class="chart"><canvas id="c-kickshare" aria-label="Slots share of all Kick viewers"></canvas></div>
+      <div class="empty" hidden>Waiting for Kick API keys (see README).</div>
+    </div>
+    <div class="card">
+      <h3>Crypto casino site popularity</h3>
+      <p class="what">Tranco web rank (a 30-day research ranking of the most visited sites). Lower is more visited, so up on this chart means more popular.</p>
+      <div class="chart"><canvas id="c-rank" aria-label="Tranco web rank of crypto casino sites"></canvas></div>
+      <div class="empty" hidden>No rank data yet. It fills in on the first run.</div>
+    </div>
+    <div class="card">
+      <h3>Bitcoin price</h3>
+      <p class="what">US dollars, daily. A control: crypto-casino activity tends to follow crypto prices.</p>
+      <div class="chart"><canvas id="c-btc" aria-label="Bitcoin price in US dollars"></canvas></div>
+      <div class="empty" hidden>No price data yet. It fills in on the first run.</div>
+    </div>
+  </div>
+
+  <h2>Company</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Hacksaw revenue by quarter</h3>
+      <p class="what">EUR millions, from Hacksaw's reports. Add quarters to data/manual/quarterly.csv.</p>
+      <div class="chart"><canvas id="c-rev" aria-label="Hacksaw revenue by quarter"></canvas></div>
+      <div class="empty" hidden>No quarters entered yet.</div>
+    </div>
+  </div>
+
+  <h2>Events</h2>
+  <div class="card"><table id="events"><thead><tr><th>#</th><th>Date</th><th>Where</th><th>Side</th><th>What happened</th></tr></thead><tbody></tbody></table></div>
+
+  <h2>Latest values</h2>
+  <div class="card"><table id="latest"><thead><tr><th>Series</th><th>Date</th><th style="text-align:right">Value</th></tr></thead><tbody></tbody></table></div>
+</main>
+</div>
+
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<script>
+(function () {
+  const T = window.TRACKER;
+  if (!T) return;
+  const cfg = T.config || {};
+  const root = document.querySelector('.viz-root');
+  const css = name => getComputedStyle(root).getPropertyValue(name).trim();
+  const DAY = 86400000;
+  const ts = d => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z');
+  const fmtDate = ms => new Date(ms).toISOString().slice(0, 10);
+  const fmtNum = v => {
+    const a = Math.abs(v);
+    if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M';
+    if (a >= 1e3) return (v / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'K';
+    return (Math.round(v * 10) / 10).toLocaleString('en-US');
+  };
+  const fmtPct = v => v.toFixed(1) + '%';
+  const fmtUsd = v => '$' + Math.round(v).toLocaleString('en-US');
+  const fmtRank = v => '#' + Math.round(v).toLocaleString('en-US');
+  const fmtEur = v => '€' + v.toFixed(1) + 'm';
+  const fmtFor = metric => ({ rank: fmtRank, price_usd: fmtUsd, revenue_meur: fmtEur })[metric] || fmtNum;
+
+  const get = (source, metric, series) => T.series.find(s => s.source === source && s.metric === metric && s.series === series);
+  const all = (source, metric) => T.series.filter(s => s.source === source && s.metric === metric);
+  const toXY = s => (s ? s.points.map(p => ({ x: ts(p.d), y: p.v })) : []);
+  function sumByDate(list) {
+    const m = new Map();
+    for (const s of list) for (const p of s.points) m.set(p.d, (m.get(p.d) || 0) + p.v);
+    return [...m.keys()].sort().map(d => ({ x: ts(d), y: m.get(d) }));
+  }
+
+  // ---- derived series -------------------------------------------------------
+  function shareSeries() {
+    const group = new Set(cfg.hacksawGroup || []);
+    const named = cfg.shareProviders || [];
+    const byDate = {};
+    for (const s of all('spindex', 'plays_30d')) for (const p of s.points) (byDate[p.d] = byDate[p.d] || {})[s.series] = p.v;
+    const out = [{ name: 'Hacksaw + partners', color: '--series-1', points: [] }]
+      .concat(named.map((n, i) => ({ name: n, color: '--series-' + (i + 2), points: [] })))
+      .concat([{ name: 'Other providers recorded', color: '--neutral', points: [] }]);
+    for (const d of Object.keys(byDate).sort()) {
+      const row = byDate[d];
+      const total = Object.values(row).reduce((a, b) => a + b, 0);
+      if (!total) continue;
+      let hs = 0, other = 0; const nm = {};
+      for (const [k, v] of Object.entries(row)) {
+        if (group.has(k)) hs += v; else if (named.includes(k)) nm[k] = v; else other += v;
+      }
+      const x = ts(d);
+      out[0].points.push({ x, y: 100 * hs / total });
+      named.forEach((n, i) => out[i + 1].points.push({ x, y: 100 * (nm[n] || 0) / total }));
+      out[out.length - 1].points.push({ x, y: 100 * other / total });
+    }
+    return out;
+  }
+
+  const LANG_SLOTS = { en: 1, pt: 2, es: 3, de: 4, tr: 5, ru: 6, fr: 7 };
+  const langName = code => {
+    if (code === 'unknown') return 'Not set';
+    try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code; } catch (e) { return code; }
+  };
+  function languageSeries() {
+    const list = all('kick', 'viewers_by_language');
+    const recent = s => { const p = s.points.slice(-7); return p.reduce((a, q) => a + q.v, 0) / Math.max(p.length, 1); };
+    const ranked = list.slice().sort((a, b) => recent(b) - recent(a));
+    const top = ranked.slice(0, 4);
+    const rest = ranked.slice(4);
+    const used = new Set(top.map(s => LANG_SLOTS[s.series]).filter(Boolean));
+    const spare = [8, 7, 6, 5].filter(n => !used.has(n));
+    const out = top.map(s => ({ name: langName(s.series), color: '--series-' + (LANG_SLOTS[s.series] || spare.shift()), points: toXY(s) }));
+    if (rest.length) out.push({ name: 'Other languages', color: '--neutral', points: sumByDate(rest) });
+    return out;
+  }
+
+  function kickSlotsShare() {
+    const slots = get('kick', 'viewers', 'slots_casino'), total = get('kick', 'viewers', 'platform_total');
+    if (!slots || !total) return [];
+    const t = new Map(total.points.map(p => [p.d, p.v]));
+    return slots.points.filter(p => t.get(p.d)).map(p => ({ x: ts(p.d), y: 100 * p.v / t.get(p.d) }));
+  }
+
+  // ---- charts -------------------------------------------------------------------
+  const eventLines = {
+    id: 'eventLines',
+    afterDatasetsDraw(chart) {
+      const x = chart.scales.x, area = chart.chartArea, ctx = chart.ctx;
+      (T.events || []).forEach((e, i) => {
+        const t = ts(e.date);
+        if (!(t >= x.min && t <= x.max)) return;
+        const px = x.getPixelForValue(t);
+        ctx.save();
+        ctx.strokeStyle = css('--text-secondary'); ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(px, area.top); ctx.lineTo(px, area.bottom); ctx.stroke();
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+        ctx.fillStyle = css('--text-secondary'); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(String(i + 1), px, area.top - 5);
+        ctx.restore();
+      });
+    }
+  };
+
+  function showEmpty(id) {
+    const card = document.getElementById(id).closest('.card');
+    card.querySelector('.chart').hidden = true;
+    card.querySelector('.empty').hidden = false;
+  }
+
+  function lineChart(id, series, opt = {}) {
+    series = series.filter(s => s.points.length);
+    if (!series.length) return showEmpty(id);
+    const fmt = opt.fmt || fmtNum;
+    const xs = series.flatMap(s => s.points.map(p => p.x));
+    let minX = Math.min(...xs), maxX = Math.max(...xs);
+    if (maxX - minX < 7 * DAY) { minX -= 3.5 * DAY; maxX += 3.5 * DAY; }
+    // Ticks on whole days (midnight UTC), spaced so there are at most six.
+    const spanDays = Math.max((maxX - minX) / DAY, 1);
+    const step = ([1, 2, 7, 14, 30, 61, 91, 182, 365].find(s => spanDays / s <= 6) || 365) * DAY;
+    const dayTicks = axis => {
+      const out = [];
+      for (let t = Math.ceil(minX / step) * step; t <= maxX; t += step) out.push({ value: t });
+      axis.ticks = out;
+    };
+    new Chart(document.getElementById(id), {
+      type: 'line',
+      data: {
+        datasets: series.map(s => ({
+          label: s.name, data: s.points,
+          borderColor: css(s.color), backgroundColor: css(s.color),
+          borderWidth: 2, pointRadius: s.points.length <= 12 ? 4 : 0, pointHoverRadius: 5,
+          pointBorderColor: css('--surface-1'), pointBorderWidth: 2, tension: 0, spanGaps: true
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        layout: { padding: { top: 16 } },
+        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        plugins: {
+          legend: { display: series.length > 1, labels: { color: css('--text-secondary'), boxWidth: 14, boxHeight: 2 } },
+          tooltip: { callbacks: { title: items => fmtDate(items[0].parsed.x), label: it => ` ${it.dataset.label}: ${fmt(it.parsed.y)}` } }
+        },
+        scales: {
+          x: { type: 'linear', min: minX, max: maxX, afterBuildTicks: dayTicks,
+               ticks: { color: css('--text-secondary'), callback: v => fmtDate(v) },
+               grid: { color: css('--grid') }, border: { color: css('--axis') } },
+          y: { type: opt.log ? 'logarithmic' : 'linear', reverse: !!opt.reverse, beginAtZero: !opt.log && !opt.noZero,
+               ticks: { color: css('--text-secondary'), maxTicksLimit: 6, callback: v => fmt(v) },
+               grid: { color: css('--grid') }, border: { color: css('--axis') } }
+        }
+      },
+      plugins: [eventLines]
+    });
+  }
+
+  function barChart(id, s, fmt) {
+    if (!s || !s.points.length) return showEmpty(id);
+    const label = d => { const t = new Date(ts(d)); return 'Q' + (Math.floor(t.getUTCMonth() / 3) + 1) + ' ' + t.getUTCFullYear(); };
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels: s.points.map(p => label(p.d)),
+              datasets: [{ label: 'Revenue', data: s.points.map(p => p.v), backgroundColor: css('--series-1'), borderRadius: 4, borderSkipped: 'start', maxBarThickness: 40 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: it => ' ' + fmt(it.parsed.y) } } },
+        scales: {
+          x: { ticks: { color: css('--text-secondary') }, grid: { display: false }, border: { color: css('--axis') } },
+          y: { beginAtZero: true, ticks: { color: css('--text-secondary'), callback: v => fmt(v) }, grid: { color: css('--grid') }, border: { display: false } }
+        }
+      }
+    });
+  }
+
+  // ---- tiles --------------------------------------------------------------------
+  function delta(diff, fmt, suffix) {
+    if (diff === null || isNaN(diff)) return suffix;
+    if (Math.abs(diff) < 1e-9) return '→ no change ' + suffix;
+    const cls = diff > 0 ? 'up' : 'down';
+    return `<span class="${cls}">${diff > 0 ? '▲' : '▼'} ${fmt(Math.abs(diff))}</span> ${suffix}`;
+  }
+  function weekAvg(points) {
+    if (!points.length) return null;
+    const last = points[points.length - 1].x;
+    const avg = (a, b) => { const p = points.filter(q => q.x > a && q.x <= b); return p.length ? p.reduce((s, q) => s + q.y, 0) / p.length : null; };
+    return { now: avg(last - 7 * DAY, last), prev: avg(last - 14 * DAY, last - 7 * DAY) };
+  }
+  const tiles = [];
+  const tile = (label, value, sub) => tiles.push(`<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="delta">${sub}</div></div>`);
+
+  const share = shareSeries()[0].points;
+  if (share.length) {
+    const cur = share[share.length - 1], prev = share[share.length - 2];
+    tile('Hacksaw share of crypto slot plays', fmtPct(cur.y),
+      prev ? delta(cur.y - prev.y, v => v.toFixed(1) + ' pp', 'since ' + fmtDate(prev.x)) : 'one reading so far (' + fmtDate(cur.x) + ')');
+  } else tile('Hacksaw share of crypto slot plays', '–', 'no readings yet');
+
+  for (const [label, pts] of [['Kick slot viewers, 7-day average', toXY(get('kick', 'viewers', 'slots_casino'))],
+                              ['Twitch slot viewers, 7-day average', sumByDate(all('twitch', 'viewers'))]]) {
+    const w = weekAvg(pts);
+    if (!w || w.now === null) { tile(label, '–', 'waiting for API keys'); continue; }
+    tile(label, fmtNum(w.now), w.prev ? delta(100 * (w.now - w.prev) / w.prev, v => v.toFixed(1) + '%', 'vs the 7 days before') : 'needs two weeks of data for a change');
+  }
+
+  const stake = toXY(get('tranco', 'rank', 'stake.com'));
+  if (stake.length) {
+    const cur = stake[stake.length - 1];
+    const old = stake.filter(p => p.x <= cur.x - 30 * DAY).pop();
+    tile('Stake.com web rank', fmtRank(cur.y), old ? delta(old.y - cur.y, v => Math.round(v) + ' places', 'vs 30 days earlier') : 'as of ' + fmtDate(cur.x));
+  } else tile('Stake.com web rank', '–', 'fills in on the first run');
+  document.getElementById('tiles').innerHTML = tiles.join('');
+
+  // ---- draw ---------------------------------------------------------------------
+  document.getElementById('updated').textContent = 'Data built ' + T.generated.replace('T', ' ').replace('Z', ' UTC') + '. Collection runs every 3 hours.';
+  lineChart('c-share', shareSeries(), { fmt: fmtPct });
+  lineChart('c-streams', [
+    { name: 'Kick (Slots & Casino)', color: '--series-1', points: toXY(get('kick', 'viewers', 'slots_casino')) },
+    { name: 'Twitch (Slots + Virtual Casino)', color: '--series-2', points: sumByDate(all('twitch', 'viewers')) }
+  ]);
+  lineChart('c-lang', languageSeries());
+  lineChart('c-kickshare', [{ name: 'Slots share of Kick viewers', color: '--series-1', points: kickSlotsShare() }], { fmt: fmtPct });
+  lineChart('c-rank', ((cfg.webrank && cfg.webrank.domains) || []).slice(0, 8).map((d, i) => ({ name: d, color: '--series-' + (i + 1), points: toXY(get('tranco', 'rank', d)) })),
+    { log: true, reverse: true, fmt: fmtRank });
+  lineChart('c-btc', [{ name: 'Bitcoin', color: '--series-1', points: toXY(get('coingecko', 'price_usd', 'BTC')) }], { fmt: fmtUsd, noZero: true });
+  barChart('c-rev', get('hacksaw', 'revenue_meur', 'Hacksaw'), fmtEur);
+
+  // ---- tables -------------------------------------------------------------------
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  document.querySelector('#events tbody').innerHTML = (T.events || []).map((e, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(e.date)}</td><td>${esc(e.region)}</td><td>${esc(e.channel)}</td><td>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.event)}</a>` : esc(e.event)}</td></tr>`).join('');
+  document.querySelector('#latest tbody').innerHTML = T.series.filter(s => s.points.length).map(s => {
+    const p = s.points[s.points.length - 1];
+    return `<tr><td>${esc(s.source)} · ${esc(s.metric)} · ${esc(s.series)}</td><td>${esc(p.d)}</td><td class="num">${fmtFor(s.metric)(p.v)}</td></tr>`;
+  }).join('');
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => location.reload());
+})();
+</script>
+</body>
+</html>
