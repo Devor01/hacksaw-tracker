@@ -13,8 +13,7 @@ on:
       - "build.ps1"
       - "lib/**"
       - "collectors/**"
-      - "docs/index.html"
-      - "data/manual/**"
+      - "data/manual/**"           # page-only edits (docs/) don't start a run: extra Kick readings would skew that day's average
 
 permissions:
   contents: write
