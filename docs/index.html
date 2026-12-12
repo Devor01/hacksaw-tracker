@@ -175,7 +175,8 @@
 </main>
 </div>
 
-<script src="data.js"></script>
+<script>/* fresh data on every visit: GitHub Pages would otherwise let the browser reuse data.js for 10 minutes */
+document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 <script>
 (function () {
