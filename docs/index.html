@@ -59,12 +59,12 @@
   .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
   .note { padding: 16px 22px; color: var(--text-secondary); font-size: 14.5px; margin-bottom: 16px; }
   .note p { margin: 0 0 6px; } .note p:last-child { margin: 0; }
-  .ranks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .ranks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .rank { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 10px; }
   .rank-name { font-weight: 600; font-size: 15px; }
   .rank-value { font-size: 28px; font-weight: 650; line-height: 1.2; margin: 4px 0 2px; }
   .rank-delta { font-size: 13px; color: var(--text-secondary); min-height: 20px; }
-  .spark { position: relative; height: 56px; margin-top: 10px; }
+  .spark { position: relative; height: 72px; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
@@ -79,7 +79,6 @@
   .tt-key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .tt-name { flex: 1; color: var(--text-secondary); }
   .tt-val { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 14px; }
-  @media (max-width: 1100px) { .ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 980px) { .grid, .split { grid-template-columns: 1fr; } }
   @media (max-width: 600px) {
     .viz-root { padding: 18px 12px 40px; }
