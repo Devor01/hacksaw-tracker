@@ -16,7 +16,7 @@ Almost everything runs on GitHub's servers every 3 hours, with your computers of
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
 | CoinGecko | Bitcoin price, as a control | Automatic | Nothing |
-| Hacksaw reports | Quarterly revenue | Manual: `data/manual/quarterly.csv` | Nothing |
+| Hacksaw reports | Quarterly revenue; and, to check Spindex against, the GGR split by game, the top 10 games' share and the rounds-played index | Manual: `data/manual/quarterly.csv` | Nothing |
 | Events | Regulation changes, company news; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
 
 Spindex agreed to automated collection in December 2026. Its site blocks scripts, though, so GitHub's servers can't read it. Instead, a daily task in the Claude app reads it; see below. If Spindex ever provides a key or a data file that scripts can reach, GitHub can take this over too.
@@ -49,6 +49,7 @@ Spindex's site turns scripts away with a Cloudflare bot check. So instead of Git
   - Providers pages 1 to 5: the 100 biggest studios. That includes Hacksaw and its OpenRGS studios.
   - Hacksaw's game list twice: Most Played (the top 60 games) and New Releases (the newest 60).
   - The release date of each new game, from its own Spindex page, once per game (at most 8 a day). Some casinos offer a game before its release date (early access). The dashboard's "Newest Hacksaw games" uses these dates to show every game out in the last 30 days, plus early-access ones, with no cap.
+  - How many casinos Spindex tracks, from its methodology page (9 in December 2026). When Spindex adds a casino, every studio's plays jump at once; the count shows when that's the reason.
 - **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
@@ -78,6 +79,21 @@ Once a week is enough: every Spindex number is a 30-day total, so each paste alr
 That run reads every provider's and every game's 30-day plays into `data/manual/spindex.csv` and `data/manual/spindex-games.csv` and empties the paste file. The New Releases list also records which games are newest. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
+
+## Checking Spindex against Hacksaw's reports
+
+The dashboard's last card puts Spindex next to what Hacksaw itself reports each quarter:
+- **How GGR splits across its games** (game 1, games 2–5, games 6–10, the rest), against the same split of Spindex's plays. For a whole quarter, Spindex readings 30 days apart are added up, so no day counts twice and games are ranked over the quarter, as in the report.
+- **Growth in average daily rounds played,** which the report gives as an index, against Hacksaw's plays per day on Spindex. Both are shown as the change on the quarter before.
+
+Plays aren't GGR, since bet sizes differ by game, and Spindex covers only 9 crypto casinos, so the two won't match exactly. What matters is whether the gap holds steady. Spindex starts on 13 December 2026, so it covers only part of Q4 2026; Q1 2027 is the first full quarter.
+
+**After each report,** add its figures to `data/manual/quarterly.csv`, dated the quarter's last day. Claude can do this from the PDF.
+- `ggr_share_pct`, series `Game 1`, `Games 2-5`, `Games 6-10` and `Other`: the "GGR per game title" chart.
+- `top10_ggr_share_pct`, series `Hacksaw`: the top 10 games' share of GGR, from the text, for example "43% (57)". The figure in brackets is the same quarter a year earlier.
+- `rounds_per_day_index`, series `Hacksaw`: every quarter in the "Average daily number of rounds played (indexed)" chart. First check that the quarters already saved still have the same values. If they don't, Hacksaw has rebased the index: save the new values under another series name instead of mixing the two.
+
+The 2025 year-end report's figures are in. In that report, the index chart gives +38% for Q4 2025 on Q4 2024, while the text says +36%. The chart's figures are saved as printed.
 
 ## Adding things
 

@@ -10,3 +10,17 @@ time,source,metric,series,value
 2026-03-31,hacksaw,revenue_meur,Hacksaw,57.6
 2026-06-30,hacksaw,revenue_meur,Hacksaw,59.3
 2026-09-30,hacksaw,revenue_meur,Hacksaw,58.105
+2025-12-31,hacksaw,ggr_share_pct,Game 1,8
+2025-12-31,hacksaw,ggr_share_pct,Games 2-5,22
+2025-12-31,hacksaw,ggr_share_pct,Games 6-10,13
+2025-12-31,hacksaw,ggr_share_pct,Other,57
+2024-12-31,hacksaw,top10_ggr_share_pct,Hacksaw,57
+2025-12-31,hacksaw,top10_ggr_share_pct,Hacksaw,43
+2024-03-31,hacksaw,rounds_per_day_index,Hacksaw,122
+2024-06-30,hacksaw,rounds_per_day_index,Hacksaw,152
+2024-09-30,hacksaw,rounds_per_day_index,Hacksaw,183
+2024-12-31,hacksaw,rounds_per_day_index,Hacksaw,219
+2025-03-31,hacksaw,rounds_per_day_index,Hacksaw,236
+2025-06-30,hacksaw,rounds_per_day_index,Hacksaw,262
+2025-09-30,hacksaw,rounds_per_day_index,Hacksaw,275
+2025-12-31,hacksaw,rounds_per_day_index,Hacksaw,302

@@ -87,6 +87,10 @@
   tr:last-child td { border-bottom: 0; }
   th { color: var(--text-secondary); font-weight: 600; font-size: 13px; }
   .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th.grp { text-align: center; }
+  th.num { white-space: normal; }
+  .scroll-x { overflow-x: auto; }
+  .q-note { display: block; color: var(--text-secondary); font-size: 12.5px; margin-top: 2px; }
   a { color: var(--series-1); }
   .ev-meta { display: none; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
   details > summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
@@ -253,6 +257,26 @@
     </section>
   </div>
 
+  <h2>Spindex vs Hacksaw's reports</h2>
+  <div class="grid">
+    <section class="card wide" id="report-card">
+      <h3>Does Spindex show what Hacksaw reports?</h3>
+      <p class="what">Each quarterly report says how much of Hacksaw's gross gaming revenue (GGR) came from its biggest games, and how fast the number of rounds played grew. This card puts Spindex's numbers for the same things next to them. If the two agree, or stay a steady distance apart, Spindex gives an early read on the next report.</p>
+      <h4>How the plays split across Hacksaw's games: the #1 game, games 2–5, games 6–10 and the rest</h4>
+      <div class="chart"><canvas id="c-split" role="img" aria-label="Share of Hacksaw's plays and GGR by game rank, Spindex against Hacksaw's reports"></canvas></div>
+      <div class="empty" hidden>No Spindex game readings or report figures yet.</div>
+      <h4>Quarter by quarter</h4>
+      <div class="scroll-x"><table id="report-table">
+        <thead>
+          <tr><th rowspan="2">Quarter</th><th class="grp" colspan="2">Top 10 games' share</th><th class="grp" colspan="2">Per day, change on the quarter before</th></tr>
+          <tr><th class="num">Report (GGR)</th><th class="num">Spindex (plays)</th><th class="num">Report (rounds)</th><th class="num">Spindex (plays)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="caption" id="report-notes"></p>
+    </section>
+  </div>
+
   <h2>Events</h2>
   <section class="card"><table id="events"><thead><tr><th>#</th><th>Date</th><th class="ev-side">Where</th><th class="ev-side">Side</th><th>What happened</th></tr></thead><tbody></tbody></table></section>
 
@@ -302,7 +326,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const fmtUsd = v => '$' + fmtInt(v);
   const fmtRank = v => '#' + fmtInt(v);
   const fmtEur = v => '€' + v.toFixed(1) + 'm';
-  const fmtFor = metric => ({ rank: fmtRank, price_usd: fmtUsd, revenue_meur: fmtEur })[metric] || fmtNum;
+  const fmtRelease = v => (v > 0 ? fmtDay(Date.UTC(Math.floor(v / 1e4), Math.floor(v / 100) % 100 - 1, v % 100)) : 'none');
+  const fmtFor = metric => ({ rank: fmtRank, price_usd: fmtUsd, revenue_meur: fmtEur, game_release_date: fmtRelease })[metric] ||
+    (/_pct$/.test(metric) ? v => fmtNum(v) + '%' : fmtNum);
   // Axis ticks: in full under 10,000, compact on an axis that reaches it, one style per axis.
   const tickNum = (v, i, ticks) => (Math.max(...ticks.map(t => Math.abs(t.value))) >= 1e4 ? fmtNum(v) : fmtInt(v));
   const tickUsd = (v, i, ticks) => '$' + tickNum(v, i, ticks);
@@ -599,7 +625,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         const ctx = chart.ctx, a = chart.chartArea, H = 19, items = [];
         chart.data.datasets.forEach((ds, i) => {
           const el = chart.getDatasetMeta(i).data[ds.data.length - 1];
-          if (!el || !chart.isDatasetVisible(i)) return;
+          if (!el || !chart.isDatasetVisible(i) || ds.$noEnd) return;
           items.push({ ex: el.x, want: el.y, y: el.y, name: ds.label, val: fmt(ds.data[ds.data.length - 1].y), color: ds.borderColor });
         });
         items.sort((p, q) => p.want - q.want);
@@ -1173,6 +1199,160 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     barChart(canvas, rows, { fmt: fmtEur, tick: v => '€' + fmtInt(v) + 'm' });
   })();
   lineChart('c-btc', [{ name: 'Bitcoin', color: '--series-1', points: btc }], { fmt: fmtUsd, tick: tickUsd, noZero: true });
+
+  // ---- Spindex vs Hacksaw's reports ---------------------------------------------------------
+  // Each quarterly report gives how Hacksaw's GGR splits across its games (game 1, games 2-5, games 6-10, the rest),
+  // the top 10's share, and an index of average daily rounds played; they are typed into data/manual/quarterly.csv.
+  // Spindex gives the same split of plays from the game readings, and plays per day from Hacksaw's 30-day total.
+  (function reportCheck() {
+    const canvas = document.getElementById('c-split'), box = canvas.parentElement;
+    const BUCKETS = [
+      { name: '#1 game', rep: 'Game 1', color: '--series-1' },
+      { name: 'Games 2–5', rep: 'Games 2-5', color: '--series-2' },
+      { name: 'Games 6–10', rep: 'Games 6-10', color: '--series-3' },
+      { name: 'All other games', rep: 'Other', color: '--neutral' }
+    ];
+    const qStart = x => { const d = new Date(x); return Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1); };
+    const qNext = q => { const d = new Date(q); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 3, 1); };
+    const qPrev = q => qStart(q - DAY);
+    const byQuarter = s => new Map(toXY(s).map(p => [qStart(p.x), p.y]));
+
+    // Spindex, per daily reading: Hacksaw's 30-day total and each of its games' 30-day plays.
+    const total = new Map();
+    for (const s of all('spindex', 'plays_30d').filter(s => ownSet.has(s.series))) for (const p of toXY(s)) total.set(p.x, (total.get(p.x) || 0) + p.y);
+    const perDate = new Map();
+    for (const g of games) for (const p of g.pts) if (p.y > 0) {
+      if (!perDate.has(p.x)) perDate.set(p.x, []);
+      perDate.get(p.x).push({ key: g.key, name: g.name, v: p.y });
+    }
+    // A reading counts when it has the total and the most played games. If only New Releases was read that day, its
+    // games add up to far less of the total than the usual 80% or so, and the day is left out.
+    const dates = [...perDate.keys()].filter(x => {
+      const t = total.get(x), list = perDate.get(x);
+      return t > 0 && list.length >= 10 && list.reduce((a, g) => a + g.v, 0) >= 0.6 * t;
+    }).sort((a, b) => a - b);
+    const top10 = values => { const v = values.slice().sort((a, b) => b - a), sum = (i, j) => v.slice(i, j).reduce((a, b) => a + b, 0); return [sum(0, 1), sum(1, 5), sum(5, 10)]; };
+    const daily = dates.map(x => {
+      const t = total.get(x), list = perDate.get(x), p = top10(list.map(g => g.v));
+      return { x, top: list.reduce((a, g) => (g.v > a.v ? g : a)), shares: [p[0], p[1], p[2], t - p[0] - p[1] - p[2]].map(v => 100 * v / t) };
+    });
+    const casinos = new Map(toXY(get('spindex', 'casinos_tracked', 'Spindex')).map(p => [p.x, p.y]));
+
+    // A quarter from Spindex: readings 30 days apart, walking back from the quarter's last one, so no day counts twice.
+    // Each covers the 30 days before it. Games are ranked on their plays added up over the quarter, as in the report.
+    function spindexQuarter(q) {
+      const end = qNext(q), list = dates.filter(x => x >= q + 29 * DAY && x < end), picks = [];
+      for (let limit = end - 1; ;) {
+        const cand = list.filter(x => x <= limit);
+        if (!cand.length) break;
+        const x = cand[cand.length - 1];
+        picks.unshift(x);
+        limit = x - 30 * DAY;
+      }
+      if (!picks.length) return null;
+      const sums = new Map();
+      for (const x of picks) for (const g of perDate.get(x)) sums.set(g.key, (sums.get(g.key) || 0) + g.v);
+      const t = picks.reduce((a, x) => a + total.get(x), 0), p = top10([...sums.values()]);
+      return { from: Math.max(q, picks[0] - 30 * DAY), to: picks[picks.length - 1], full: picks.length * 30 >= 0.9 * (end - q) / DAY,
+        perDay: t / (30 * picks.length), top10: 100 * (p[0] + p[1] + p[2]) / t, casinos: picks.map(x => casinos.get(x)).filter(v => v != null) };
+    }
+
+    const repSplit = BUCKETS.map(b => byQuarter(get('hacksaw', 'ggr_share_pct', b.rep)));
+    const repTop10 = byQuarter(get('hacksaw', 'top10_ggr_share_pct', 'Hacksaw'));
+    const repIndex = byQuarter(get('hacksaw', 'rounds_per_day_index', 'Hacksaw'));
+    const repQs = [...new Set(repSplit.flatMap(m => [...m.keys()]))].sort((a, b) => a - b);
+
+    // The chart: Spindex's split at every daily reading (solid), each report's split across its quarter (dashed).
+    if (!daily.length && !repQs.length) showEmpty(box);
+    else {
+      const xs = daily.map(d => d.x).concat(repQs, repQs.map(q => qNext(q) - 1));
+      let minX = Math.min(...xs);
+      const maxX = Math.max(...xs);
+      if (maxX - minX < 14 * DAY) minX = maxX - 14 * DAY;
+      const span = (maxX - minX) / DAY, ticks = timeTicks(minX, maxX);
+      const solid = daily.length ? BUCKETS.map((b, i) => ({ label: b.name, $name: b.name, data: daily.map(d => ({ x: d.x, y: d.shares[i] })),
+        borderColor: css(b.color), backgroundColor: css(b.color), borderWidth: 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0,
+        pointRadius: daily.length <= 14 ? 4 : 0, pointHoverRadius: 5, pointHitRadius: 10,
+        pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 })) : [];
+      const dashed = BUCKETS.flatMap((b, i) => repQs.filter(q => repSplit[i].has(q)).map(q => ({
+        label: b.name + ' (report)', $name: b.name, $report: true, $noEnd: true,
+        data: [{ x: q, y: repSplit[i].get(q) }, { x: qNext(q) - 1, y: repSplit[i].get(q) }],
+        borderColor: css(b.color), backgroundColor: css(b.color), borderWidth: 2, borderDash: [7, 5], tension: 0,
+        pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, pointBorderColor: css('--surface-1'), pointBorderWidth: 2 })));
+      const last = daily[daily.length - 1];
+      const labelW = last ? Math.max(...BUCKETS.map((b, i) => textW(b.name, F_LABEL) + 6 + textW(fmtPct(last.shares[i]), F_VALUE))) + 36 : 0;
+      const ends = !!last && box.clientWidth - labelW >= 380; // otherwise the names go in a legend above
+      const grey = css('--text-secondary');
+      box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
+        (daily.length ? `<span><i style="background:${grey}"></i>Spindex: share of Hacksaw's plays in the 30 days to each reading</span>` : '') +
+        (repQs.length ? `<span><i style="background:repeating-linear-gradient(90deg, ${grey} 0 5px, transparent 5px 9px)"></i>Hacksaw's report: share of its GGR in the quarter</span>` : '') +
+        '</div>' + (ends ? '' : '<div class="legend chips">' + BUCKETS.map(b => `<span><i style="background:${css(b.color)}"></i>${esc(b.name)}</span>`).join('') + '</div>'));
+      const chart = new Chart(canvas, {
+        type: 'line',
+        data: { datasets: solid.concat(dashed) },
+        options: {
+          layout: { padding: { top: 30, right: ends ? labelW : 12 } },
+          interaction: { mode: 'sameDate', intersect: false },
+          plugins: { tooltip: { enabled: false, external: externalTip } },
+          scales: {
+            x: { type: 'linear', min: minX, max: maxX, afterBuildTicks: axis => { axis.ticks = ticks.map(value => ({ value })); },
+                 ticks: { callback: v => tickTime(v, span), maxRotation: 0, autoSkipPadding: 20, padding: 6 },
+                 grid: { display: false }, border: { color: css('--axis') } },
+            y: { beginAtZero: true, grace: '18%', border: { display: false }, grid: { color: css('--grid') }, // room for the quarter names
+                 ticks: { maxTicksLimit: 6, padding: 10, callback: tickPct } }
+          }
+        },
+        plugins: [quarterLines, eventLines, crosshair].concat(ends ? [endLabels(fmtPct)] : [])
+      });
+      chart.$tt = { fmt: v => (Number.isInteger(v) ? v : v.toFixed(1)) + '%', name: dp => dp.dataset.$name,
+        title: dp => (dp.dataset.$report ? fmtQuarter(dp.parsed.x) + ': Hacksaw\'s report, share of GGR' : fmtDay(dp.parsed.x) + ': Spindex, share of plays'),
+        more: dp => { if (dp.dataset.$report) return ''; const d = daily.find(e => e.x === dp.parsed.x); return d ? `#1 game: ${d.top.name}, ${fmtNum(d.top.v)} plays` : ''; } };
+      chart.$tol = 0;
+      box.insertAdjacentHTML('afterend', '<p class="caption">' + [
+        daily.length ? `Spindex: daily from ${fmtDay(daily[0].x)}, Hacksaw's own games only.` : 'No Spindex game readings yet.',
+        repQs.length ? `Report figures so far: ${repQs.map(fmtQuarter).join(', ')}.` : 'No report figures entered yet.',
+        'Plays aren\'t GGR, since bet sizes differ from game to game, so expect a gap between the two: what counts is whether it stays steady. The report may also count the games of Hacksaw\'s OpenRGS studios.'
+      ].join(' ') + '</p>');
+    }
+
+    // The table: one row per quarter, newest first.
+    const quarters = [...new Set([...repTop10.keys(), ...repIndex.keys(), ...repQs, ...dates.map(qStart)])].sort((a, b) => b - a);
+    const repTop10At = q => (repTop10.has(q) ? repTop10.get(q)
+      : repSplit.slice(0, 3).every(m => m.has(q)) ? repSplit.slice(0, 3).reduce((a, m) => a + m.get(q), 0) : null);
+    const growth = (now, before) => (now != null && before ? 100 * (now / before - 1) : null);
+    const signed = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1) + '%';
+    const lastDate = dates[dates.length - 1];
+    let starred = false;
+    const rows = quarters.map(q => {
+      const s = spindexQuarter(q), sPrev = spindexQuarter(qPrev(q));
+      let sGrowth = s && sPrev ? growth(s.perDay, sPrev.perDay) : null, star = false;
+      if (sGrowth != null && new Set(s.casinos.concat(sPrev.casinos)).size > 1) star = starred = true;
+      const rTop = repTop10At(q), rGrowth = growth(repIndex.get(q), repIndex.get(qPrev(q)));
+      const cells = [rTop == null ? null : fmtNum(rTop) + '%', s ? s.top10.toFixed(1) + '%' : null,
+        rGrowth == null ? null : signed(rGrowth), sGrowth == null ? null : signed(sGrowth) + (star ? '*' : '')];
+      if (cells.every(c => c == null)) return '';
+      const note = s && !s.full ? `Spindex: ${fmtShort(s.from)} – ${fmtShort(s.to)}${lastDate < qNext(q) ? ' so far' : ' only'}` : '';
+      return `<tr><td>${fmtQuarter(q)}${note ? `<span class="q-note">${esc(note)}</span>` : ''}</td>` +
+        cells.map(c => `<td class="num">${c == null ? '<span class="muted">–</span>' : esc(c)}</td>`).join('') + '</tr>';
+    }).join('');
+    const table = document.getElementById('report-table');
+    table.querySelector('tbody').innerHTML = rows;
+    if (!rows) table.parentElement.hidden = true;
+
+    const notes = [
+      'Report: typed in from each quarterly report as it comes out. Its rounds figure is an index, so only its changes mean something.',
+      'Spindex, for a whole quarter: readings 30 days apart are added up, so no day counts twice and games are ranked over the quarter, as in the report.'
+    ];
+    const cas = toXY(get('spindex', 'casinos_tracked', 'Spindex'));
+    if (cas.length) {
+      const steps = [];
+      for (let k = 1; k < cas.length; k++) if (cas[k].y !== cas[k - 1].y) steps.push(`from ${fmtInt(cas[k - 1].y)} to ${fmtInt(cas[k].y)} on ${fmtDay(cas[k].x)}`);
+      notes.push(steps.length ? `The number of casinos Spindex tracks changed ${steps.join(', ')}.`
+        : `Spindex has tracked ${fmtInt(cas[0].y)} casinos at every reading since ${fmtDay(cas[0].x)}.`);
+    }
+    if (starred) notes.push('* Spindex\'s number of casinos changed between these readings, so part of this change comes from new casinos, not from Hacksaw.');
+    document.getElementById('report-notes').textContent = notes.join(' ');
+  })();
 
   // ---- tables -------------------------------------------------------------------------
   document.querySelector('#events tbody').innerHTML = EVENTS.map((e, i) => ({ e, n: EVENTS.length - i })).reverse().map(({ e, n }) =>

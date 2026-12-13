@@ -5,6 +5,9 @@
 #   - release dates read from the games' own pages, one line each:
 #     "RELEASED | Hacksaw Gaming | Throne of Gold: Hold & Win | Dec 22, 2026" (or "none" when the page shows no date)
 #     -> data/manual/spindex-games.csv, metric game_release_date, value yyyymmdd (0 = the page shows none)
+#   - how many casinos Spindex tracks, from its methodology page: "CASINOS | 9"
+#     -> data/manual/spindex.csv, metric casinos_tracked, series Spindex. When Spindex adds a casino its play counts
+#     jump for every studio at once; this is how the dashboard tells that apart from real growth.
 # Before its rows are saved, the paste's text is copied unchanged into data/manual/spindex-raw/, which only ever
 # gains files: every reading stays on record as it was read, so it can be read again if a parser bug turns up.
 # The text in data/manual/spindex-paste*.txt comes either from a person's copy-paste or from the daily
@@ -34,10 +37,18 @@ function Read-SpindexPaste([string]$Path) {
     # Several pages can be pasted one after another; a provider or game that shows up twice keeps its last value.
     $found = [ordered]@{}
     $releases = [ordered]@{}
+    $casinos = $null
     $blocks = New-Object System.Collections.ArrayList   # one per pasted game list
     $block = $null
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
+
+        # How many casinos Spindex tracks: "CASINOS | 9".
+        $cas = [regex]::Match($line, '^CASINOS\s*\|\s*([\d,]+)\s*$', 'IgnoreCase')
+        if ($cas.Success) {
+            $casinos = New-Row $day 'spindex' 'casinos_tracked' 'Spindex' (ConvertFrom-Count $cas.Groups[1].Value)
+            continue
+        }
 
         # A release date from a game's own page: "RELEASED | Hacksaw Gaming | Throne of Gold: Hold & Win | Dec 22, 2026".
         $rel = [regex]::Match($line, '^RELEASED\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*$', 'IgnoreCase')
@@ -112,6 +123,7 @@ function Read-SpindexPaste([string]$Path) {
     }
 
     $rows = @($found.Values)
+    if ($casinos) { $rows += $casinos }
     $gameRows = @($games.Values) + @($ranks.Values) + @($releases.Values)
     if ($rows.Count -eq 0 -and $gameRows.Count -eq 0) {
         Write-Warning "spindex_paste: nothing recognised in $(Split-Path $Path -Leaf); is this a copy of spindex.net/providers or of a provider's page?"
@@ -127,7 +139,8 @@ function Read-SpindexPaste([string]$Path) {
     # Add-Rows reads each file back and throws if a row didn't land; then the paste is not emptied and is read again next run.
     if ($rows.Count -gt 0) { Add-Rows 'manual/spindex.csv' $rows -Upsert }
     if ($gameRows.Count -gt 0) { Add-Rows 'manual/spindex-games.csv' $gameRows -Upsert }
-    Write-Host "  $(Split-Path $Path -Leaf): $($rows.Count) providers, $($games.Count) games, $($ranks.Count) release ranks, $($releases.Count) release dates"
+    $casinoText = if ($casinos) { "$($casinos.value) casinos tracked" } else { 'no casino count' }
+    Write-Host "  $(Split-Path $Path -Leaf): $($found.Count) providers, $($games.Count) games, $($ranks.Count) release ranks, $($releases.Count) release dates, $casinoText"
     Set-Content -Path $Path -Value '' -Encoding UTF8
 }
 
