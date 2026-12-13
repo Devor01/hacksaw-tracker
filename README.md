@@ -40,12 +40,12 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
 ## Daily: the Spindex reading
 
-Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. The task writes the page text into `data/manual/spindex-paste.txt` and pushes it, and GitHub reads that file exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
+Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. The task writes the page text into its computer's own paste file and pushes it: `data/manual/spindex-paste.txt` on the PC, `data/manual/spindex-paste-mac.txt` on the Mac. GitHub reads it exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
 
 - **What it reads.**
   - Every day: page 1 of the providers list (the 20 biggest studios, Hacksaw included), and Hacksaw's game list twice, as Most Played (top 60 games) and as New Releases (newest 60).
   - Once a week: providers pages 2 to 5 as well, where the OpenRGS studios sit.
-- **When.** Daily at 12:00, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
+- **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
 - **Gaps.** Every Spindex number is a 30-day total, so a missed day loses little. Only a gap of more than 30 days can't be filled in later.
@@ -54,11 +54,12 @@ Spindex's site turns scripts away with a Cloudflare bot check. So instead of Git
 
 The task lives in the Claude app on each computer, so the Mac needs it too. Do this once:
 
-1. Open the Claude desktop app on the Mac, go to the Code tab, and start a session in any folder, for example Documents.
-2. Tell Claude: "Clone github.com/Devor01/hacksaw-tracker here and set up the daily Spindex task from its agent/spindex-daily.md, like on my PC."
-3. When the Mac asks you to install developer tools or sign in to GitHub, do that yourself.
+1. On the Mac, open the Claude desktop app, go to the Code tab, and start a session in your home folder.
+2. Set that session to Auto mode, using the mode menu next to the message box. The task copies the session's mode, and outside Auto its daily runs stop and wait for clicks.
+3. Open `agent/mac-setup.md` on github.com, copy the prompt in it, and paste it into the message box.
+4. When the Mac asks you to install developer tools or sign in to GitHub, do that yourself.
 
-These Mac steps haven't been tried yet.
+The Mac's task runs daily at 13:00, an hour after the PC's. On days both computers are on, the Mac finds the PC's reading and skips. These Mac steps haven't been tried yet.
 
 ### By hand, if the task can't run
 
