@@ -42,9 +42,9 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
 Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. The task writes the page text into its computer's own paste file and pushes it: `data/manual/spindex-paste.txt` on the PC, `data/manual/spindex-paste-mac.txt` on the Mac. GitHub reads it exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
 
-- **What it reads.**
-  - Every day: page 1 of the providers list (the 20 biggest studios, Hacksaw included), and Hacksaw's game list twice, as Most Played (top 60 games) and as New Releases (newest 60).
-  - Once a week: providers pages 2 to 5 as well, where the OpenRGS studios sit.
+- **What it reads, every day.**
+  - Providers pages 1 to 5: the 100 biggest studios. That includes Hacksaw and its OpenRGS studios.
+  - Hacksaw's game list twice: Most Played (the top 60 games) and New Releases (the newest 60).
 - **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
