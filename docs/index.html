@@ -162,20 +162,27 @@
   <div class="grid">
     <section class="card wide">
       <h3>Newest Hacksaw games</h3>
-      <p class="what">30-day plays at the same 9 crypto casinos, newest release at the top. A game out for less than 30 days hasn't had a full window yet, so its number still grows for a while.</p>
+      <p class="what">Every game released in the last 30 days, plus games some casinos already offer before their release date (early access). 30-day plays at the same 9 crypto casinos, newest release at the top. A game out for less than 30 days hasn't had a full window yet, so its number still grows for a while.</p>
       <div class="chart"><canvas id="c-newgames" role="img" aria-label="30-day plays of Hacksaw's newest games"></canvas></div>
       <div class="empty" hidden>No Hacksaw game readings yet.</div>
     </section>
+    <section class="card wide" id="newgame-card">
+      <h3>New games over time</h3>
+      <p class="what">One chart per game from the list above: its 30-day plays at each daily reading. Each chart has its own scale: is the game climbing, holding or fading?</p>
+      <div class="minis four" id="newgame-tiles"></div>
+      <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
+    </section>
     <section class="card wide" id="topgame-card">
       <h3>Hacksaw's most played games</h3>
-      <p class="what">30-day plays, top 15.</p>
+      <p class="what">30-day plays, top 30.</p>
       <div class="chart"><canvas id="c-topgames" role="img" aria-label="30-day plays of Hacksaw's most played games"></canvas></div>
       <div class="empty" hidden>No game readings yet.</div>
     </section>
-    <section class="card wide" id="newgame-card">
-      <h3>New games over time</h3>
-      <p class="what">30-day plays at each reading for the newest releases. Each tile has its own scale: is the game climbing, holding or fading?</p>
-      <div class="minis four" id="newgame-tiles"></div>
+    <section class="card wide" id="topgame-tiles-card">
+      <h3>Most played games over time</h3>
+      <p class="what">One chart per game in the top 30 above: its 30-day plays at each daily reading, each on its own scale. Shows whether a hit holds its ground or fades.</p>
+      <div class="minis four" id="topgame-tiles"></div>
+      <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
     </section>
   </div>
 
@@ -796,8 +803,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const box = document.getElementById(boxId);
     box.innerHTML = items.map((it, i) =>
       `<div class="mini"><div class="mini-name" title="${esc(it.name)}">${esc(it.name)}</div><div class="mini-value">${esc(it.value)}</div>` +
-      `<div class="mini-delta">${it.delta}</div><div class="spark"><canvas id="${prefix}-${i}" role="img" aria-label="${esc(it.name)} over time"></canvas></div></div>`).join('');
-    items.forEach((it, i) => sparkline(document.getElementById(prefix + '-' + i), it.name, it.pts, it.opt));
+      `<div class="mini-delta">${it.delta}</div><div class="spark">` +
+      // One reading draws no line, only a lone dot: that tile keeps its space and shows its number until a second one.
+      (it.pts.length > 1 ? `<canvas id="${prefix}-${i}" role="img" aria-label="${esc(it.name)} over time"></canvas>` : '') + '</div></div>').join('');
+    items.forEach((it, i) => { if (it.pts.length > 1) sparkline(document.getElementById(prefix + '-' + i), it.name, it.pts, it.opt); });
   }
 
   // ---- tiles --------------------------------------------------------------------------
@@ -934,8 +943,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const newCanvas = document.getElementById('c-newgames'), topCanvas = document.getElementById('c-topgames');
     if (!games.length) {
       showEmpty(newCanvas.parentElement);
-      document.getElementById('topgame-card').hidden = true;
-      document.getElementById('newgame-card').hidden = true;
+      for (const id of ['topgame-card', 'newgame-card', 'topgame-tiles-card']) document.getElementById(id).hidden = true;
       return;
     }
     const lastX = Math.max(...games.flatMap(g => g.pts.map(p => p.x)));
@@ -944,31 +952,62 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const before = (g, x) => g.pts.filter(q => q.x < x).pop() || null;
     const byKey = new Map(games.map(g => [g.key, g]));
     const rankX = Math.max(-Infinity, ...gameRanks.flatMap(r => r.pts.map(p => p.x)));
-    const newest = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === rankX) || {}).y }))
-      .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank).slice(0, 12).map(r => byKey.get(r.key));
-    const isNew = new Set(newest.map(g => g.key));
     const changeText = (g, x) => { const b = before(g, x), v = at(g, x); return b && v != null ? change(pctChange(v, b.y), p => p.toFixed(0) + '%') : ''; };
 
+    // Release dates from each game's Spindex page, stored as yyyymmdd: a time here, null when the page shows none,
+    // missing when not read yet. Some casinos offer a game before its release date (early access): "out Dec 22".
+    const released = new Map(all('spindex', 'game_release_date').filter(ownGame).map(s => {
+      const pts = toXY(s), v = pts.length ? pts[pts.length - 1].y : 0;
+      return [s.series, v > 0 ? Date.UTC(Math.floor(v / 1e4), Math.floor(v / 100) % 100 - 1, v % 100) : null];
+    }));
+    const whenText = (key, x) => { const d = released.get(key); return d == null ? '' : (d > x ? 'out ' : '') + fmtShort(d); };
+
+    // New releases: every game out in the 30 days up to the reading, plus early access, with no cap. Spindex lists them
+    // newest first, so a game without a date (not read yet, or none on its page) goes by its place in that list: it
+    // counts until a game above it is older than 30 days.
+    const ranked = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === rankX) || {}).y }))
+      .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank);
+    const dated = ranked.some(r => released.get(r.key) != null);
+    let newest = [], undated = 0, older = false;
+    if (dated) {
+      for (const r of ranked) {
+        const d = released.get(r.key);
+        if (d != null && d < rankX - 30 * DAY) { older = true; continue; }
+        if (d == null) { if (older) continue; undated++; }
+        newest.push(byKey.get(r.key));
+      }
+    } else newest = ranked.slice(0, 12).map(r => byKey.get(r.key));
+    const isNew = new Set(newest.map(g => g.key));
+
     if (newest.length) {
-      const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: changeText(g, rankX) }));
+      const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: whenText(g.key, rankX) }));
       barChart(newCanvas, rows, { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(rankX) });
-      newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(rankX)}, newest at the top${pasteDates.length > 1 ? '; changes are since the reading before' : ''}.</p>`);
+      const note = !dated ? 'No release dates read yet, so these are the 12 newest.'
+        : 'The date after each bar is its release date; "out" means it isn\'t officially out yet but some casinos already offer it.' +
+          (undated ? ` ${undated} ${undated > 1 ? 'games have' : 'game has'} no release date yet; Spindex lists games newest first, so the place in that list decides.` : '');
+      newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(rankX)}, ${rows.length} games, newest at the top. ${note}</p>`);
     } else showEmpty(newCanvas.parentElement);
 
-    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, 15);
+    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, 30);
     if (newest.length) {
-      topCanvas.parentElement.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>One of the 12 newest releases</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
+      topCanvas.parentElement.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
     }
     barChart(topCanvas, top.map(g => ({ name: g.name, color: css(isNew.has(g.key) ? '--series-1' : '--neutral'), v: at(g, lastX), extra: changeText(g, lastX) })),
       { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(lastX) });
 
-    if (pasteDates.length >= 2 && newest.length) {
-      miniTiles('newgame-tiles', newest.slice(0, 8).map(g => {
-        const cur = g.pts[g.pts.length - 1], prev = g.pts[g.pts.length - 2];
+    // One small chart per game, from the second daily reading on.
+    const gameTiles = (boxId, list, prefix) => {
+      const box = document.getElementById(boxId);
+      if (pasteDates.length < 2 || !list.length) { box.hidden = true; box.nextElementSibling.hidden = false; return; }
+      miniTiles(boxId, list.map(g => {
+        const cur = g.pts[g.pts.length - 1], prev = g.pts[g.pts.length - 2], when = whenText(g.key, cur.x);
         return { name: g.name, value: fmtNum(cur.y), pts: g.pts, opt: { fmt: fmtNum },
-          delta: prev ? delta(pctChange(cur.y, prev.y), v => v.toFixed(0) + '%', 'since ' + fmtShort(prev.x)) : 'first reading ' + fmtShort(cur.x) };
-      }), 'game');
-    } else document.getElementById('newgame-card').hidden = true;
+          delta: (prev ? delta(pctChange(cur.y, prev.y), v => v.toFixed(0) + '%', 'since ' + fmtShort(prev.x)) : 'first reading ' + fmtShort(cur.x)) +
+            (when ? ' · ' + (when.startsWith('out') ? when : 'released ' + when) : '') };
+      }), prefix);
+    };
+    gameTiles('newgame-tiles', newest, 'game');
+    gameTiles('topgame-tiles', top, 'topgame');
   })();
 
   // ---- market growth ------------------------------------------------------------------

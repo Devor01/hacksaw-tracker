@@ -37,6 +37,8 @@ function New-Row([string]$Time, [string]$Source, [string]$Metric, [string]$Serie
 }
 
 # Appends rows to data/<File>. With -Upsert, an incoming row replaces any stored row with the same time, metric and series.
+# Then it reads the file back and stops with an error unless every row kept and every new row is in it, value included,
+# so a caller never goes on (for example to empty a Spindex paste) after a save that didn't fully land.
 function Add-Rows([string]$File, [object[]]$Rows, [switch]$Upsert) {
     $Rows = @($Rows | Where-Object { $_ })
     if ($Rows.Count -eq 0) { Write-Host "  no new rows for $File"; return }
@@ -48,8 +50,19 @@ function Add-Rows([string]$File, [object[]]$Rows, [switch]$Upsert) {
         foreach ($r in $Rows) { $incoming["$($r.time)|$($r.metric)|$($r.series)"] = $true }
         $existing = @($existing | Where-Object { -not $incoming.ContainsKey("$($_.time)|$($_.metric)|$($_.series)") })
     }
-    @($existing) + @($Rows) | Export-Csv -Path $path -NoTypeInformation -Encoding UTF8
-    Write-Host "  wrote $($Rows.Count) rows to $File"
+    $all = @($existing) + @($Rows)
+    $all | Export-Csv -Path $path -NoTypeInformation -Encoding UTF8
+
+    $back = @(Import-Csv -Path $path)
+    if ($back.Count -ne $all.Count) { throw "$File should hold $($all.Count) rows after saving, but holds $($back.Count)" }
+    $saved = @{}
+    foreach ($r in $back) { $saved["$($r.time)|$($r.source)|$($r.metric)|$($r.series)|$($r.value)"] = $true }
+    foreach ($r in $all) {
+        if (-not $saved.ContainsKey("$($r.time)|$($r.source)|$($r.metric)|$($r.series)|$($r.value)")) {
+            throw "$File is missing a row after saving: $($r.time) $($r.metric) $($r.series)"
+        }
+    }
+    Write-Host "  wrote $($Rows.Count) rows to $File, read back and checked"
 }
 
 # GET or form-POST a JSON API, retrying twice on failure.

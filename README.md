@@ -23,7 +23,10 @@ Spindex agreed to automated collection in December 2026. Its site blocks scripts
 
 **What Spindex's numbers are.** Spindex records bets from the public bet feeds of those 9 casinos ([its method page](https://spindex.net/methodology)). A "play" is one bet, whatever its size, so a 20-cent spin counts the same as a $1,000 one. Licensed casinos aren't covered, so studios that sell mostly to them look small here. Public feeds leave some bets out, and Spindex says coverage shifts when a casino's feed changes, so a sudden jump for every provider at once is more likely a feed change than real play.
 
-**Where the data is kept.** Every run adds its readings to the files in `data/` and commits them, so the full history lives in this repository, not on any PC or in any chat. Data files only ever grow: a run that would make one shorter stops without saving.
+**Where the data is kept.** Every run adds its readings to the files in `data/` and commits them, so the full history lives in this repository, not on any PC or in any chat. Saved data is never lost, checked three ways:
+- **When a row is saved,** the file is read back. If any row didn't land, the run stops there, and a Spindex reading stays in its paste file to be read again.
+- **Before GitHub commits,** `tools/check-data.sh` compares every data file with the last commit. If a file was deleted or got shorter, or a saved row is gone, nothing from that run is saved. Only a value may be updated, when the same day is read again.
+- **Every Spindex reading is also kept as raw text,** exactly as read, in `data/manual/spindex-raw/`. That folder only ever gains files, so a later version of the scripts can always read old readings again.
 
 ## One-time setup
 
@@ -45,6 +48,7 @@ Spindex's site turns scripts away with a Cloudflare bot check. So instead of Git
 - **What it reads, every day.**
   - Providers pages 1 to 5: the 100 biggest studios. That includes Hacksaw and its OpenRGS studios.
   - Hacksaw's game list twice: Most Played (the top 60 games) and New Releases (the newest 60).
+  - The release date of each new game, from its own Spindex page, once per game (at most 8 a day). Some casinos offer a game before its release date (early access). The dashboard's "Newest Hacksaw games" uses these dates to show every game out in the last 30 days, plus early-access ones, with no cap.
 - **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
