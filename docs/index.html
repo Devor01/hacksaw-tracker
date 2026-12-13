@@ -50,6 +50,8 @@
   .card p.what { color: var(--text-secondary); font-size: 14px; margin: 0 0 18px; max-width: 86ch; }
   .chart { position: relative; height: 320px; }
   .wide .chart { height: 380px; }
+  .wide .chart.tall { height: 560px; }
+  .card > h4 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 28px 0 12px; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: -4px 0 12px; font-size: 13.5px; }
   .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin: -2px 8px 0 0; }
   .legend.chips i { width: 10px; height: 10px; border-radius: 3px; margin-top: -3px; }
@@ -105,6 +107,7 @@
     .tiles { grid-template-columns: 1fr; }
     .card { padding: 16px; }
     .chart, .wide .chart { height: 280px; }
+    .wide .chart.tall { height: 440px; }
     .big-value { font-size: 44px; }
     .mini { padding: 12px 12px 8px; }
     .mini-value { font-size: 22px; }
@@ -180,7 +183,10 @@
     </section>
     <section class="card wide" id="topgame-tiles-card">
       <h3>Most played games over time</h3>
-      <p class="what">One chart per game in the top 30 above: its 30-day plays at each daily reading, each on its own scale. Shows whether a hit holds its ground or fades.</p>
+      <p class="what">Hacksaw's top 30 games in one chart: each line is one game's 30-day plays at each daily reading. The scale is logarithmic, so a game that holds its ground is a flat line whatever its size, and a 20% drop looks the same for a big game as for a small one. Hover over a line, or tap it, to see which game it is.</p>
+      <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="30-day plays of Hacksaw's top 30 games over time"></canvas></div>
+      <div class="empty" hidden>This chart starts with the second daily reading.</div>
+      <h4>One chart per game, each on its own scale</h4>
       <div class="minis four" id="topgame-tiles"></div>
       <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
     </section>
@@ -994,6 +1000,88 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     }
     barChart(topCanvas, top.map(g => ({ name: g.name, color: css(isNew.has(g.key) ? '--series-1' : '--neutral'), v: at(g, lastX), extra: changeText(g, lastX) })),
       { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(lastX) });
+
+    // The whole top 30 in one chart: every game that has been in the top 30 at any daily reading, so a game that drops
+    // out stays on it and can be seen fading. Logarithmic scale: holding its ground is a flat line whatever the size.
+    // Lines are grey, new releases blue, as in the bars above; hovering or tapping a line picks it out and names it.
+    (function allTopGames() {
+      const canvas = document.getElementById('c-topgames-all'), box = canvas.parentElement;
+      if (pasteDates.length < 2) return showEmpty(box);
+      const rankAt = x => games.filter(g => at(g, x) > 0).sort((a, b) => at(b, x) - at(a, x));
+      const ever = new Set(pasteDates.flatMap(x => rankAt(x).slice(0, 30).map(g => g.key)));
+      const nowRank = new Map(rankAt(lastX).map((g, i) => [g.key, i + 1]));
+      const list = [...ever].map(k => byKey.get(k)).sort((a, b) => (nowRank.get(a.key) || 1e9) - (nowRank.get(b.key) || 1e9));
+      const dropped = list.filter(g => !(nowRank.get(g.key) <= 30)).length;
+      // One point per daily reading from the game's first to its last; a reading it is missing from breaks the line.
+      const line = g => pasteDates.filter(x => x >= g.pts[0].x && x <= g.pts[g.pts.length - 1].x)
+        .map(x => { const v = at(g, x); return { x, y: v > 0 ? v : null }; });
+      const vals = list.flatMap(g => g.pts.map(p => p.y)).filter(v => v > 0);
+      const lo = Math.min(...vals) / 1.15, hi = Math.max(...vals) * 1.15;
+      const steps = m => { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of m) { const s = k * 10 ** e; if (s >= lo && s <= hi) out.push(s); } return out; };
+      const yTicks = steps([1, 2, 5]).length >= 4 ? steps([1, 2, 5]) : steps([1, 1.5, 2, 3, 5, 7]);
+      const minX = pasteDates[0], maxX = lastX, span = (maxX - minX) / DAY, xTicks = timeTicks(minX, maxX);
+      const fade = (c, a) => (/^#[0-9a-f]{6}$/i.test(c) ? `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})` : c);
+      const datasets = list.map(g => {
+        const fresh = isNew.has(g.key), color = css(fresh ? '--series-1' : '--neutral'), data = line(g);
+        return { label: g.name, data, $color: color, $w: fresh ? 2 : 1.5, $order: fresh ? 1 : 2, order: fresh ? 1 : 2,
+          borderColor: color, backgroundColor: color, borderWidth: fresh ? 2 : 1.5, borderJoinStyle: 'round', borderCapStyle: 'round',
+          tension: 0, spanGaps: false, pointRadius: data.filter(p => p.y != null).length === 1 ? 3 : 0, pointHoverRadius: 5, pointHitRadius: 6,
+          pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 };
+      });
+      let picked = -1;
+      const pick = (chart, i) => {
+        if (i === picked) return;
+        picked = i;
+        chart.data.datasets.forEach((d, k) => {
+          d.borderColor = i < 0 || k === i ? d.$color : fade(d.$color, 0.16);
+          d.borderWidth = k === i ? 3.5 : d.$w;
+          d.order = k === i ? 0 : d.$order;
+        });
+        chart.update('none');
+      };
+      // A ring in the card's color around the picked line, so it stands clear of the lines it crosses. Leaving the chart
+      // unpicks the line; this runs in Chart.js's own event order, after the last mouse move it handles.
+      const halo = {
+        id: 'halo',
+        afterEvent(chart, args) { if (args.event.type === 'mouseout') pick(chart, -1); },
+        beforeDatasetDraw(chart, args) {
+          if (args.index !== picked) return;
+          const ctx = chart.ctx, a = chart.chartArea;
+          ctx.save(); ctx.beginPath(); ctx.rect(a.left, a.top, a.width, a.height); ctx.clip();
+          ctx.strokeStyle = css('--surface-1'); ctx.lineWidth = 7.5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.beginPath();
+          let pen = false;
+          for (const p of args.meta.data) { if (p.skip) { pen = false; continue; } if (pen) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); pen = true; } }
+          ctx.stroke(); ctx.restore();
+        }
+      };
+      box.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
+      const chart = new Chart(canvas, {
+        type: 'line',
+        data: { datasets },
+        options: {
+          layout: { padding: { top: 30, right: 12 } },
+          interaction: { mode: 'nearest', axis: 'xy', intersect: false },
+          onHover: (e, active, c) => pick(c, active.length ? active[0].datasetIndex : -1),
+          plugins: { tooltip: { enabled: false, external: externalTip } },
+          scales: {
+            x: { type: 'linear', min: minX, max: maxX, afterBuildTicks: axis => { axis.ticks = xTicks.map(value => ({ value })); },
+                 ticks: { callback: v => tickTime(v, span), maxRotation: 0, autoSkipPadding: 20, padding: 6 },
+                 grid: { display: false }, border: { color: css('--axis') } },
+            y: { type: 'logarithmic', min: lo, max: hi, afterBuildTicks: axis => { axis.ticks = yTicks.map(value => ({ value })); },
+                 border: { display: false }, grid: { color: css('--grid') }, ticks: { padding: 10, callback: v => fmtNum(v) } }
+          }
+        },
+        plugins: [quarterLines, eventLines, crosshair, halo]
+      });
+      chart.$tt = { fmt: fmtNum, title: dp => fmtDay(dp.parsed.x), more: dp => {
+        const g = list[dp.datasetIndex], r = nowRank.get(g.key), w = whenText(g.key, lastX);
+        return [r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
+          w ? (w.startsWith('out') ? w : 'released ' + w) : ''].filter(Boolean).join(' · ');
+      } };
+      box.insertAdjacentHTML('afterend', `<p class="caption">${list.length} games: the ${Math.min(30, nowRank.size)} most played on ${fmtDay(lastX)}` +
+        (dropped ? `, and ${dropped} that ${dropped > 1 ? 'were' : 'was'} in the top 30 at an earlier reading and ${dropped > 1 ? 'have' : 'has'} dropped out since.` : '.') + '</p>');
+    })();
 
     // One small chart per game, from the second daily reading on.
     const gameTiles = (boxId, list, prefix) => {
