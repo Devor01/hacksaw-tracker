@@ -74,7 +74,8 @@
   .stackbar span:first-child { border-radius: 4px 0 0 4px; } .stackbar span:last-child { border-radius: 0 4px 4px 0; }
   .stack-key { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12.5px; color: var(--text-secondary); }
   .stack-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-  .split.lean { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  .split.lean { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: center; }
+  #plat-split .big { padding-bottom: 14px; }
   /* Tall segmented bar: one whole split into parts, each its own block, its share printed inside where it fits. */
   .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 14px; }
   .segbar span { display: flex; align-items: center; min-width: 3px; border-radius: 4px; color: #191919; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; }
@@ -1005,7 +1006,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const width = box.clientWidth || 300;
     for (const p of parts) p.fits = p.pct / 100 * width >= textW(fmtPct(p.pct), F_VALUE) + 24;
     const about = p => `${p.name}: ${fmtPct(p.pct)}, ${fmtInt(p.v)} viewers`;
+    // Once the left side is a line, the big number moves here, so the latest share stays big.
     box.insertAdjacentHTML('beforeend',
+      (shown.length > 1 ? `<div class="big"><div class="big-value">${fmtPct(last.y)}</div><div class="big-label">Twitch's share</div></div>` : '') +
       `<div class="segbar" role="img" aria-label="${esc(parts.map(about).join('; '))}">` +
       parts.map(p => `<span class="${p.fits ? 'lbl' : ''}" style="flex:${p.pct} 1 0;background:${css(p.color)}" title="${esc(about(p))}">${p.fits ? fmtPct(p.pct) : ''}</span>`).join('') +
       '</div><div class="legend chips">' +
