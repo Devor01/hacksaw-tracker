@@ -74,6 +74,11 @@
   .stackbar span:first-child { border-radius: 4px 0 0 4px; } .stackbar span:last-child { border-radius: 0 4px 4px 0; }
   .stack-key { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12.5px; color: var(--text-secondary); }
   .stack-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+  .split.lean { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  /* Tall segmented bar: one whole split into parts, each its own block, its share printed inside where it fits. */
+  .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 14px; }
+  .segbar span { display: flex; align-items: center; min-width: 3px; border-radius: 4px; color: #191919; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; }
+  .segbar span.lbl { padding-left: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
@@ -91,7 +96,7 @@
   .tt-val { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 14px; }
   .tt-more { color: var(--text-secondary); margin-top: 2px; }
   @media (max-width: 980px) {
-    .grid, .split { grid-template-columns: 1fr; }
+    .grid, .split, .split.lean { grid-template-columns: 1fr; }
     .tiles, .minis, .minis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 600px) {
@@ -184,6 +189,20 @@
       <p class="what" id="streams-what">Concurrent viewers. Kick: Slots &amp; Casino. Twitch: Slots + Virtual Casino (licensed sites only).</p>
       <div class="chart"><canvas id="c-streams" role="img" aria-label="Kick and Twitch slot streaming viewers"></canvas></div>
       <div class="empty" hidden>Waiting for Kick or Twitch API keys (see README).</div>
+    </section>
+    <section class="card wide">
+      <h3>Kick vs Twitch: share of slot-stream viewers</h3>
+      <p class="what" id="plat-what"></p>
+      <div class="split lean">
+        <div>
+          <h4>Twitch's share over time</h4>
+          <div class="chart"><canvas id="c-platshare" role="img" aria-label="Twitch's share of slot-stream viewers over time"></canvas></div>
+          <div class="empty" hidden>Needs a Kick and a Twitch reading from the same run.</div>
+        </div>
+        <div id="plat-split">
+          <h4>Latest split</h4>
+        </div>
+      </div>
     </section>
     <section class="card">
       <h3>Kick slot viewers by language</h3>
@@ -385,6 +404,23 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const [slots, totals] = READINGS ? [kickSlotsR, kickTotalR] : [kickSlots, kickTotal];
     const total = new Map(totals.map(p => [p.x, p.y]));
     return slots.filter(p => total.get(p.x)).map(p => ({ x: p.x, y: 100 * p.y / total.get(p.x), n: p.n || 1 }));
+  }
+  // Twitch's share of the slot-stream viewers on both platforms (Kick has the rest). Both are read in the same
+  // run, seconds apart, so each Twitch reading pairs with the Kick reading closest in time.
+  function platformShare() {
+    let pairs;
+    if (READINGS) {
+      pairs = twitchSlotsR.map(t => {
+        let best = null;
+        for (const k of kickSlotsR) if (Math.abs(k.x - t.x) <= 30 * 60000 && (!best || Math.abs(k.x - t.x) < Math.abs(best.x - t.x))) best = k;
+        return best && { x: t.x, k: best.y, t: t.y, n: 1 };
+      }).filter(Boolean);
+    } else {
+      const kick = new Map(kickSlots.map(p => [p.x, p]));
+      pairs = twitchSlots.filter(t => kick.has(t.x))
+        .map(t => ({ x: t.x, k: kick.get(t.x).y, t: t.y, n: Math.min(kick.get(t.x).n || 1, t.n || 1) }));
+    }
+    return pairs.filter(p => p.k + p.t > 0).map(p => Object.assign(p, { y: 100 * p.t / (p.k + p.t) }));
   }
 
   // Hacksaw's games, from pastes of its Spindex page. Keys are "Provider|Game".
@@ -948,6 +984,34 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   lineChart('c-lang', languageSeries(), { readings: READINGS });
   lineChart('c-kickshare', [{ name: 'Slots share', color: '--series-1', hourly: !READINGS, points: kickSlotsShare() }],
     { fmt: fmtPct, tick: tickPct, readings: READINGS });
+
+  // Kick vs Twitch: one line for Twitch's share (Kick has the rest, so one line carries the whole split; two lines
+  // near 3% and 97% would both look flat), and the latest split as one tall segmented bar.
+  (function platformSplit() {
+    const share = platformShare();
+    document.getElementById('plat-what').textContent = "Twitch's share of everyone watching slot streams on the two platforms; Kick has the rest. " +
+      "Twitch only allows licensed casinos and Kick's slot streams are mostly crypto casinos, so a rising line means licensed-site streams are gaining viewers on crypto ones. " +
+      (READINGS ? 'Every reading, about every 3 hours (times in UTC).' : 'Daily averages; a day counts once 6 of its 8 readings are in.');
+    lineChart('c-platshare', [{ name: 'Twitch', color: '--series-2', hourly: true, points: share }],
+      { fmt: fmtPct, tick: tickPct, readings: READINGS });
+    const box = document.getElementById('plat-split');
+    const shown = READINGS ? share : share.filter(p => p.n >= FULL_DAY);
+    const last = shown[shown.length - 1];
+    if (!last) { box.insertAdjacentHTML('beforeend', '<div class="empty">Needs a Kick and a Twitch reading from the same run.</div>'); return; }
+    const parts = [
+      { name: 'Kick', color: '--series-1', pct: 100 - last.y, v: last.k },
+      { name: 'Twitch', color: '--series-2', pct: last.y, v: last.t }
+    ];
+    const width = box.clientWidth || 300;
+    for (const p of parts) p.fits = p.pct / 100 * width >= textW(fmtPct(p.pct), F_VALUE) + 24;
+    const about = p => `${p.name}: ${fmtPct(p.pct)}, ${fmtInt(p.v)} viewers`;
+    box.insertAdjacentHTML('beforeend',
+      `<div class="segbar" role="img" aria-label="${esc(parts.map(about).join('; '))}">` +
+      parts.map(p => `<span class="${p.fits ? 'lbl' : ''}" style="flex:${p.pct} 1 0;background:${css(p.color)}" title="${esc(about(p))}">${p.fits ? fmtPct(p.pct) : ''}</span>`).join('') +
+      '</div><div class="legend chips">' +
+      parts.map(p => `<span><i style="background:${css(p.color)}"></i>${esc(p.name)}${p.fits ? '' : ' ' + fmtPct(p.pct)}</span>`).join('') +
+      `</div><p class="caption">${READINGS ? 'Reading of ' + fmtWhen(last.x) : 'Average for ' + fmtDay(last.x)}: ${fmtInt(last.k)} viewers on Kick, ${fmtInt(last.t)} on Twitch.</p>`);
+  })();
 
   (function rankTiles() {
     const box = document.getElementById('ranks');
