@@ -2,9 +2,10 @@
 #   - the providers list (https://spindex.net/providers): each provider's 30-day plays -> data/manual/spindex.csv
 #   - a provider's own page (e.g. https://spindex.net/providers/hacksaw-gaming): each game's 30-day plays,
 #     and, from the "New Releases" view, the release order (1 = newest) -> data/manual/spindex-games.csv
-# This is manual entry: a person opens the page, selects all, copies, and pastes the text into
-# data/manual/spindex-paste.txt. Spindex's terms forbid automated scraping without their permission,
-# so nothing here downloads the page. After a successful read the paste file is emptied.
+# The text in data/manual/spindex-paste.txt comes either from a person's copy-paste or from the daily
+# Claude task (agent/spindex-daily.md), which reads the pages in the Claude app's own browser. Spindex
+# agreed to automated collection, but its site blocks scripts, so nothing here downloads the page.
+# After a successful read the paste file is emptied.
 . (Join-Path $PSScriptRoot '../lib/common.ps1')
 
 $paste = Join-Path $DataDir 'manual/spindex-paste.txt'

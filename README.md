@@ -5,13 +5,13 @@ A rough, free signal for two questions about Hacksaw AB:
 1. **Market share:** are Hacksaw's slots holding, gaining or losing share of play?
 2. **Market growth:** is slot gambling growing, and is it moving between crypto sites and licensed ones?
 
-Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Claude usage is involved.
+Almost everything runs on GitHub's servers every 3 hours, with your computers off and no Claude usage involved. The one exception is the Spindex reading. It runs once a day in the Claude app on whichever of your computers is on (see "Daily: the Spindex reading").
 
 ## What it tracks
 
 | Source | What | How | Needs |
 |---|---|---|---|
-| Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Manual: weekly copy-paste (see below) | Nothing |
+| Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Daily, by a scheduled task in the Claude app (see below) | The Claude app open on one of your computers |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
@@ -19,7 +19,7 @@ Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Cl
 | Hacksaw reports | Quarterly revenue | Manual: `data/manual/quarterly.csv` | Nothing |
 | Events | Regulation changes, company news; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
 
-Spindex's terms forbid automated scraping without their permission, so its numbers go in by hand. If Spindex gives you permission or an API, the copy-paste step can be replaced with an automatic collector.
+Spindex agreed to automated collection in December 2026. Its site blocks scripts, though, so GitHub's servers can't read it. Instead, a daily task in the Claude app reads it; see below. If Spindex ever provides a key or a data file that scripts can reach, GitHub can take this over too.
 
 **What Spindex's numbers are.** Spindex records bets from the public bet feeds of those 9 casinos ([its method page](https://spindex.net/methodology)). A "play" is one bet, whatever its size, so a 20-cent spin counts the same as a $1,000 one. Licensed casinos aren't covered, so studios that sell mostly to them look small here. Public feeds leave some bets out, and Spindex says coverage shifts when a casino's feed changes, so a sudden jump for every provider at once is more likely a feed change than real play.
 
@@ -38,7 +38,29 @@ Spindex's terms forbid automated scraping without their permission, so its numbe
 
 Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
-## Weekly: add a Spindex reading
+## Daily: the Spindex reading
+
+Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. The task writes the page text into `data/manual/spindex-paste.txt` and pushes it, and GitHub reads that file exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
+
+- **What it reads.**
+  - Every day: page 1 of the providers list (the 20 biggest studios, Hacksaw included), and Hacksaw's game list twice, as Most Played (top 60 games) and as New Releases (newest 60).
+  - Once a week: providers pages 2 to 5 as well, where the OpenRGS studios sit.
+- **When.** Daily at 12:00, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
+- **Cost.** Each run is a short Claude session and counts toward your Claude usage.
+- **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
+- **Gaps.** Every Spindex number is a 30-day total, so a missed day loses little. Only a gap of more than 30 days can't be filled in later.
+
+### Setting it up on the MacBook
+
+The task lives in the Claude app on each computer, so the Mac needs it too. Do this once:
+
+1. Open the Claude desktop app on the Mac, go to the Code tab, and start a session in any folder, for example Documents.
+2. Tell Claude: "Clone github.com/Devor01/hacksaw-tracker here and set up the daily Spindex task from its agent/spindex-daily.md, like on my PC."
+3. When the Mac asks you to install developer tools or sign in to GitHub, do that yourself.
+
+These Mac steps haven't been tried yet.
+
+### By hand, if the task can't run
 
 1. In the repository, open `data/manual/spindex-paste.txt` and click the pencil to edit it.
 2. In another tab, open https://spindex.net/providers. Select all (Ctrl+A), copy, and paste it into the file.

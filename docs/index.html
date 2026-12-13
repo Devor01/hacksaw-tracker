@@ -122,16 +122,16 @@
       <h3>Who gets the plays at crypto casinos</h3>
       <p class="what">Each provider's share of slot plays at the 9 crypto casinos Spindex tracks (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), out of the 20 biggest providers' combined plays. A play is one bet of any size. Licensed casinos aren't covered, so studios that sell mostly to them look small here.</p>
       <div class="chart"><canvas id="c-league" role="img" aria-label="Each provider's share of crypto-casino slot plays"></canvas></div>
-      <div class="empty" hidden>No Spindex paste yet. The README explains the weekly paste.</div>
+      <div class="empty" hidden>No Spindex reading yet.</div>
     </section>
     <section class="card wide" id="share-card">
       <h3>Share over time: Hacksaw and its biggest rivals</h3>
-      <p class="what">Same base as above, one point per paste.</p>
+      <p class="what">Same base as above, one point per reading.</p>
       <div class="chart"><canvas id="c-share" role="img" aria-label="Provider share of crypto-casino slot plays over time"></canvas></div>
     </section>
     <section class="card wide" id="provider-card">
       <h3>Every provider over time, one tile each</h3>
-      <p class="what">Share of plays at each paste. Each tile has its own scale, so small studios' moves show too.</p>
+      <p class="what">Share of plays at each reading. Each tile has its own scale, so small studios' moves show too.</p>
       <div class="minis four" id="provider-tiles"></div>
     </section>
     <section class="card wide">
@@ -141,12 +141,12 @@
         <div>
           <h4>Share of plays</h4>
           <div class="chart"><canvas id="c-rgs" role="img" aria-label="Share of crypto-casino slot plays for Hacksaw's OpenRGS studios"></canvas></div>
-          <div class="empty" hidden>No OpenRGS studios in the Spindex pastes yet. Most sit on pages 3 to 5 of the providers list.</div>
+          <div class="empty" hidden>No OpenRGS studios in the Spindex readings yet. They come in with the weekly read of providers pages 2 to 5.</div>
         </div>
         <div>
           <h4 id="rgs-studios-title">30-day plays by studio</h4>
           <div class="chart"><canvas id="c-rgs-studios" role="img" aria-label="30-day plays for each OpenRGS studio"></canvas></div>
-          <div class="empty" hidden>No OpenRGS studios in the latest paste.</div>
+          <div class="empty" hidden>No OpenRGS studios in the latest reading.</div>
         </div>
       </div>
     </section>
@@ -158,17 +158,17 @@
       <h3>Newest Hacksaw games</h3>
       <p class="what">30-day plays at the same 9 crypto casinos, newest release at the top. A game out for less than 30 days hasn't had a full window yet, so its number still grows for a while.</p>
       <div class="chart"><canvas id="c-newgames" role="img" aria-label="30-day plays of Hacksaw's newest games"></canvas></div>
-      <div class="empty" hidden>No games pasted yet. Paste Hacksaw's game list from Spindex (New Releases and Most Played) with the weekly paste; the README has the steps.</div>
+      <div class="empty" hidden>No Hacksaw game readings yet.</div>
     </section>
     <section class="card wide" id="topgame-card">
       <h3>Hacksaw's most played games</h3>
       <p class="what">30-day plays, top 15.</p>
       <div class="chart"><canvas id="c-topgames" role="img" aria-label="30-day plays of Hacksaw's most played games"></canvas></div>
-      <div class="empty" hidden>No games pasted yet.</div>
+      <div class="empty" hidden>No game readings yet.</div>
     </section>
     <section class="card wide" id="newgame-card">
       <h3>New games over time</h3>
-      <p class="what">30-day plays at each paste for the newest releases. Each tile has its own scale: is the game climbing, holding or fading?</p>
+      <p class="what">30-day plays at each reading for the newest releases. Each tile has its own scale: is the game climbing, holding or fading?</p>
       <div class="minis four" id="newgame-tiles"></div>
     </section>
   </div>
@@ -776,7 +776,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const shares = shareSeries();
   (function shareTile() {
     const label = 'Hacksaw own games, share of crypto slot plays', pts = shares[0].points;
-    if (!pts.length) return tile(label, '–', 'no Spindex paste yet', null);
+    if (!pts.length) return tile(label, '–', 'no Spindex reading yet', null);
     const cur = pts[pts.length - 1], prev = pts[pts.length - 2];
     if (prev) {
       return tile(label, fmtShare(cur.y), delta(cur.y - prev.y, v => v.toFixed(2) + ' pp', 'since ' + fmtShort(prev.x)),
@@ -787,7 +787,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const total = own + rgs + rest;
     const seg = (v, c, t) => `<span style="width:${(100 * v / total).toFixed(2)}%;background:${css(c)}" title="${esc(t + ' ' + fmtShare(v))}"></span>`;
     const key = (v, c, t) => `<span><i style="background:${css(c)}"></i>${esc(t)} ${esc(fmtShare(v))}</span>`;
-    tile(label, fmtShare(cur.y), 'first paste, ' + fmtShort(cur.x) + '; a line starts with the next one',
+    tile(label, fmtShare(cur.y), 'first reading, ' + fmtShort(cur.x) + '; a line starts with the next one',
       { html: `<div class="stackbar">${seg(own, '--series-1', 'Hacksaw')}${seg(rgs, '--series-2', 'OpenRGS')}${seg(rest, '--neutral', 'Everyone else')}</div>` +
         `<div class="stack-key">${key(own, '--series-1', 'Hacksaw')}${key(rgs, '--series-2', 'OpenRGS')}${key(rest, '--neutral', 'everyone else')}</div>` });
   })();
@@ -859,8 +859,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         extra: prevPaste && prevPaste.rgs != null ? ppChange(100 * lastPaste.rgs / lastPaste.base, 100 * prevPaste.rgs / prevPaste.base) : '' });
     }
     rows.sort((a, b) => b.v - a.v);
-    barChart(canvas, rows, { fmt: fmtShare, horizontal: true, title: 'Paste of ' + fmtDay(lastPaste.x) });
-    canvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Paste of ${fmtDay(lastPaste.x)}${prevPaste ? `. Changes are since the ${fmtDay(prevPaste.x)} paste, in percentage points` : ''}.</p>`);
+    barChart(canvas, rows, { fmt: fmtShare, horizontal: true, title: 'Reading of ' + fmtDay(lastPaste.x) });
+    canvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(lastPaste.x)}${prevPaste ? `. Changes are since the ${fmtDay(prevPaste.x)} reading, in percentage points` : ''}.</p>`);
   })();
 
   if (readings.length >= 2) {
@@ -881,7 +881,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     document.getElementById('provider-card').hidden = true;
   }
 
-  lineChart('c-rgs', openRgsSeries(), { fmt: fmtShare, tick: tickPct, caption: when => `Paste of ${when}; with a second paste this becomes a line over time.` });
+  lineChart('c-rgs', openRgsSeries(), { fmt: fmtShare, tick: tickPct, caption: when => `Reading of ${when}; with a second reading this becomes a line over time.` });
   (function rgsStudios() {
     const canvas = document.getElementById('c-rgs-studios');
     const rows = lastPaste ? rgsNow.filter(n => n in lastPaste.row).map(n => ({ name: n, color: css('--series-2'), v: lastPaste.row[n],
@@ -915,7 +915,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (newest.length) {
       const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: changeText(g, rankX) }));
       barChart(newCanvas, rows, { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(rankX) });
-      newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Paste of ${fmtDay(rankX)}, newest at the top${pasteDates.length > 1 ? '; changes are since the paste before' : ''}.</p>`);
+      newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(rankX)}, newest at the top${pasteDates.length > 1 ? '; changes are since the reading before' : ''}.</p>`);
     } else showEmpty(newCanvas.parentElement);
 
     const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, 15);
@@ -929,7 +929,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       miniTiles('newgame-tiles', newest.slice(0, 8).map(g => {
         const cur = g.pts[g.pts.length - 1], prev = g.pts[g.pts.length - 2];
         return { name: g.name, value: fmtNum(cur.y), pts: g.pts, opt: { fmt: fmtNum },
-          delta: prev ? delta(pctChange(cur.y, prev.y), v => v.toFixed(0) + '%', 'since ' + fmtShort(prev.x)) : 'first paste ' + fmtShort(cur.x) };
+          delta: prev ? delta(pctChange(cur.y, prev.y), v => v.toFixed(0) + '%', 'since ' + fmtShort(prev.x)) : 'first reading ' + fmtShort(cur.x) };
       }), 'game');
     } else document.getElementById('newgame-card').hidden = true;
   })();
