@@ -1,5 +1,10 @@
 # Rolls every data file up to one value per series per day and writes docs/data.js for the dashboard.
+# Kick and Twitch are read every 3 hours. For them the single readings of the last $RawDays days are kept too
+# (rt = minutes since 1970 UTC, rv = values), so the dashboard can draw every reading.
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
+
+$RawSources = @('kick', 'twitch')
+$RawDays = 21
 
 $files = @(Get-ChildItem -Path $DataDir -Filter *.csv -File) +
          @(Get-ChildItem -Path (Join-Path $DataDir 'manual') -Filter *.csv -File | Where-Object { $_.Name -ne 'events.csv' })
@@ -13,10 +18,14 @@ foreach ($f in $files) {
         $day = $r.time.Substring(0, 10)
         $key = "$($r.source)|$($r.metric)|$($r.series)"
         if (-not $agg.ContainsKey($key)) {
-            $agg[$key] = @{ source = $r.source; metric = $r.metric; series = $r.series; days = @{} }
+            $agg[$key] = @{ source = $r.source; metric = $r.metric; series = $r.series; days = @{}; raw = (New-Object System.Collections.Generic.List[object]) }
         }
         $days = $agg[$key].days
         if ($days.ContainsKey($day)) { $days[$day][0] += $v; $days[$day][1] += 1 } else { $days[$day] = @($v, 1) }
+        if ($RawSources -contains $r.source -and $r.time.Length -gt 10) {
+            $minute = [int64][math]::Floor([DateTimeOffset]::Parse($r.time, $Inv).ToUnixTimeSeconds() / 60)
+            $agg[$key].raw.Add([pscustomobject]@{ t = $minute; v = [math]::Round($v, 2) })
+        }
     }
 }
 
@@ -28,7 +37,14 @@ $series = foreach ($key in ($agg.Keys | Sort-Object)) {
         if ($sc[1] -gt 1) { $pt.n = $sc[1] }   # readings behind the average; the dashboard skips Kick/Twitch days that are still filling
         $pt
     }
-    [ordered]@{ source = $a.source; metric = $a.metric; series = $a.series; points = @($points) }
+    $s = [ordered]@{ source = $a.source; metric = $a.metric; series = $a.series; points = @($points) }
+    if ($a.raw.Count -gt 0) {
+        $from = ($a.raw | Measure-Object -Property t -Maximum).Maximum - $RawDays * 1440
+        $keep = @($a.raw | Where-Object { $_.t -gt $from } | Sort-Object t)
+        $s.rt = @($keep | ForEach-Object { $_.t })
+        $s.rv = @($keep | ForEach-Object { $_.v })
+    }
+    $s
 }
 
 $events = @()

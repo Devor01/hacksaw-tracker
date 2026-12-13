@@ -43,6 +43,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Data files only ever grow. If one came out shorter than before, keep the saved data and stop.
+          for f in $(git ls-files 'data/*.csv'); do
+            before=$(git show HEAD:"$f" | wc -l)
+            after=$(wc -l < "$f")
+            if [ "$after" -lt "$before" ]; then
+              echo "::error::$f went from $before to $after lines; not saving this run"
+              exit 1
+            fi
+          done
           git add data docs
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -m "data update $(date -u +'%Y-%m-%d %H:%M') UTC"

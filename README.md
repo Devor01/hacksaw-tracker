@@ -11,7 +11,7 @@ Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Cl
 
 | Source | What | How | Needs |
 |---|---|---|---|
-| Spindex | Share of slot plays on 9 crypto casinos (Stake, Roobet, …), with Hacksaw's own games and its OpenRGS studios kept apart | Manual: weekly copy-paste (see below) | Nothing |
+| Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Manual: weekly copy-paste (see below) | Nothing |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
@@ -20,6 +20,10 @@ Everything runs on GitHub's servers every 3 hours. Your PC can be off, and no Cl
 | Events | Regulation changes, company news; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
 
 Spindex's terms forbid automated scraping without their permission, so its numbers go in by hand. If Spindex gives you permission or an API, the copy-paste step can be replaced with an automatic collector.
+
+**What Spindex's numbers are.** Spindex records bets from the public bet feeds of those 9 casinos ([its method page](https://spindex.net/methodology)). A "play" is one bet, whatever its size, so a 20-cent spin counts the same as a $1,000 one. Licensed casinos aren't covered, so studios that sell mostly to them look small here. Public feeds leave some bets out, and Spindex says coverage shifts when a casino's feed changes, so a sudden jump for every provider at once is more likely a feed change than real play.
+
+**Where the data is kept.** Every run adds its readings to the files in `data/` and commits them, so the full history lives in this repository, not on any PC or in any chat. Data files only ever grow: a run that would make one shorter stops without saving.
 
 ## One-time setup
 
@@ -39,9 +43,12 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 1. In the repository, open `data/manual/spindex-paste.txt` and click the pencil to edit it.
 2. In another tab, open https://spindex.net/providers. Select all (Ctrl+A), copy, and paste it into the file.
 3. Click "Next →" on Spindex and do the same for pages 2 to 5, pasting each one below the last. Hacksaw's bigger OpenRGS studios are on pages 3 to 5.
-4. Commit. A run starts by itself within a minute, and the reading is on the dashboard a minute or two after that.
+4. Open https://spindex.net/providers/hacksaw-gaming and click **New Releases** (above the game list). Select all, copy, and paste it below the rest. Then click **Most Played** and do the same.
+5. Commit. A run starts by itself within a minute, and the reading is on the dashboard a minute or two after that.
 
-That run reads every provider's 30-day plays into `data/manual/spindex.csv` and empties the paste file. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
+Once a week is enough: every Spindex number is a 30-day total, so each paste already covers the past month. Don't skip more than three weeks in a row, though. Spindex only shows the latest 30 days, so a gap of more than 30 days can't be filled in later.
+
+That run reads every provider's and every game's 30-day plays into `data/manual/spindex.csv` and `data/manual/spindex-games.csv` and empties the paste file. The New Releases list also records which games are newest. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
 
@@ -58,7 +65,7 @@ Run `powershell -ExecutionPolicy Bypass -File tools/serve.ps1` and open http://l
 ## Files
 
 - `run.ps1`: runs all collectors, then `build.ps1`
-- `build.ps1`: rolls the data up to one value per series per day and writes `docs/data.js`
+- `build.ps1`: rolls the data up to one value per series per day (plus every Kick and Twitch reading of the last 3 weeks) and writes `docs/data.js`
 - `collectors/`: one script per source
 - `data/`: collected data (`data/manual/` is typed in by hand)
 - `docs/index.html`: the dashboard

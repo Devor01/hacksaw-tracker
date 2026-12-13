@@ -1,3 +1,12 @@
 time,source,metric,series,value
+2024-03-31,hacksaw,revenue_meur,Hacksaw,26.4
+2024-06-30,hacksaw,revenue_meur,Hacksaw,29.7
+2024-09-30,hacksaw,revenue_meur,Hacksaw,37.3
+2024-12-31,hacksaw,revenue_meur,Hacksaw,43.7
+2025-03-31,hacksaw,revenue_meur,Hacksaw,45.0
+2025-06-30,hacksaw,revenue_meur,Hacksaw,45.4
 2025-09-30,hacksaw,revenue_meur,Hacksaw,52.011
+2025-12-31,hacksaw,revenue_meur,Hacksaw,55.1
+2026-03-31,hacksaw,revenue_meur,Hacksaw,57.6
+2026-06-30,hacksaw,revenue_meur,Hacksaw,59.3
 2026-09-30,hacksaw,revenue_meur,Hacksaw,58.105
