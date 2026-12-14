@@ -5,48 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hacksaw tracker</title>
 <style>
+  /* Design 2 (dark), picked on 14 Dec 2026. The eight series colours are the palette's dark steps; they pass the
+     palette checks (lightness, colour-blind separation, 3:1 contrast) on the card colour #121821. */
   .viz-root {
-    color-scheme: light;
-    --surface-1: #ffffff; --page: #f4f4f4;
-    --text-primary: #191919; --text-secondary: #666666;
-    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.10);
-    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-    --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-    --neutral: #9c9c9c; --up: #006c10; --down: #dc3c3d;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.04);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:where(:not([data-theme="light"])) .viz-root {
-      color-scheme: dark;
-      --surface-1: #191919; --page: #0b0b0b;
-      --text-primary: #efefef; --text-secondary: #9c9c9c;
-      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
-      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
-      --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
-      --neutral: #666666; --up: #53c556; --down: #eb6263;
-      --shadow: none;
-    }
+    color-scheme: dark;
+    --surface-1: #121821; --page: #0b0e13;
+    --text-primary: #e6edf3; --text-secondary: #8b96a5;
+    --grid: #1e2835; --axis: #2f3d50; --border: #243042;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    --neutral: #5f6b7a; --up: #53c556; --down: #eb6263;
+    --shadow: none;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; }
   .viz-root { background: var(--page); color: var(--text-primary); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; padding: 32px 28px 56px; }
   main { max-width: 1280px; margin: 0 auto; }
-  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h1 { font-size: 21px; line-height: 1.2; margin: 0 0 6px; letter-spacing: .04em; text-transform: uppercase; scroll-margin-top: 80px; }
   .sub { color: var(--text-secondary); margin: 0; font-size: 14px; }
-  h2 { font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); margin: 44px 0 14px; font-weight: 650; }
-  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
-  .tile, .card, .note { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
-  .tile { padding: 16px 18px 12px; min-width: 0; }
-  .tile .label { color: var(--text-secondary); font-size: 13.5px; line-height: 1.35; }
-  .tile .value { font-size: 32px; font-weight: 650; line-height: 1.15; margin: 6px 0 2px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); margin: 44px 0 14px; font-weight: 650; scroll-margin-top: 64px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  .tile, .card, .note { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+  .tile { padding: 14px 16px 10px; min-width: 0; }
+  .tile .label { color: var(--text-secondary); font-size: 11.5px; line-height: 1.4; text-transform: uppercase; letter-spacing: .05em; }
+  .tile .value { font-family: var(--mono); font-size: 28px; font-weight: 600; line-height: 1.15; margin: 8px 0 2px; letter-spacing: -0.01em; }
   .tile .delta { font-size: 13.5px; color: var(--text-secondary); min-height: 20px; }
   .tile .spark { height: 64px; }
   .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--text-secondary); }
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .wide { grid-column: 1 / -1; }
   .card { padding: 22px 24px 20px; min-width: 0; }
-  .card h3 { font-size: 19px; line-height: 1.3; margin: 0 0 6px; }
+  .card h3 { font-size: 18px; line-height: 1.3; margin: 0 0 6px; }
+  #stake-card { scroll-margin-top: 64px; }
   .card p.what { color: var(--text-secondary); font-size: 14px; margin: 0 0 18px; max-width: 86ch; }
   .chart { position: relative; height: 320px; }
   .wide .chart { height: 380px; }
@@ -57,7 +49,7 @@
   .legend.chips i { width: 10px; height: 10px; border-radius: 3px; margin-top: -3px; }
   .caption { color: var(--text-secondary); font-size: 13px; margin: 10px 0 0; }
   .big { padding: 12px 0 4px; }
-  .big-value { font-size: 56px; font-weight: 650; line-height: 1.05; letter-spacing: -0.02em; }
+  .big-value { font-family: var(--mono); font-size: 52px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
   .big-label { color: var(--text-secondary); font-size: 15px; margin-top: 8px; }
   .empty { display: flex; align-items: center; justify-content: center; min-height: 140px; color: var(--text-secondary); border: 1px dashed var(--axis); border-radius: 10px; text-align: center; padding: 16px; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -66,9 +58,9 @@
   .note p { margin: 0 0 6px; } .note p:last-child { margin: 0; }
   .minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
   .minis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mini { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px 10px; min-width: 0; }
+  .mini { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 10px; min-width: 0; }
   .mini-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mini-value { font-size: 26px; font-weight: 650; line-height: 1.2; margin: 4px 0 2px; }
+  .mini-value { font-family: var(--mono); font-size: 24px; font-weight: 600; line-height: 1.2; margin: 4px 0 2px; }
   .mini-delta { font-size: 13px; color: var(--text-secondary); min-height: 20px; }
   .spark { position: relative; height: 72px; margin-top: 8px; }
   .stackbar { display: flex; gap: 2px; height: 16px; margin: 14px 0 8px; }
@@ -95,13 +87,31 @@
   .ev-meta { display: none; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
   details > summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
   details[open] > summary { margin-bottom: 12px; }
-  .tt { position: absolute; z-index: 30; pointer-events: none; opacity: 0; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); padding: 8px 12px; font-size: 13.5px; min-width: 150px; }
+  .tt { position: absolute; z-index: 30; pointer-events: none; opacity: 0; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55); padding: 8px 12px; font-size: 13.5px; min-width: 150px; }
   .tt-title { font-weight: 600; margin-bottom: 4px; }
   .tt-row { display: flex; align-items: center; gap: 8px; white-space: nowrap; line-height: 1.6; }
   .tt-key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .tt-name { flex: 1; color: var(--text-secondary); }
   .tt-val { font-weight: 600; font-variant-numeric: tabular-nums; margin-left: 14px; }
   .tt-more { color: var(--text-secondary); margin-top: 2px; }
+  /* Section menu: stays at the top while scrolling; the section on screen is underlined. */
+  .topnav { position: sticky; top: 0; z-index: 25; display: flex; overflow-x: auto; scrollbar-width: none; margin: 16px 0 0; background: var(--page); border-bottom: 1px solid var(--border); }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav a { flex: none; padding: 11px 12px 9px; color: var(--text-secondary); text-decoration: none; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .topnav a:hover { color: var(--text-primary); }
+  .topnav a.on { color: var(--text-primary); border-bottom-color: var(--series-1); }
+  .topnav.more::after { content: ''; position: sticky; right: 0; flex: none; width: 44px; margin-left: -44px; background: linear-gradient(90deg, rgba(11, 14, 19, 0), var(--page) 85%); pointer-events: none; }
+  .summary { font-family: var(--mono); font-size: 12.5px; line-height: 1.65; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin: 16px 0 0; }
+  .summary b { color: var(--text-primary); font-weight: 600; }
+  /* Names under the top-30 chart: hover or tap one to pick out its line. */
+  .gamekey { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1px 16px; margin-top: 12px; font-size: 13px; }
+  .gamekey > div { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; min-width: 0; cursor: default; }
+  .gamekey > div:hover, .gamekey > div.on { background: var(--grid); }
+  .gamekey .r { width: 22px; flex: none; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .gamekey svg { flex: none; }
+  .gamekey .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gamekey .v { margin-left: auto; flex: none; color: var(--text-secondary); font-family: var(--mono); font-size: 12px; }
+  .tag { flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .05em; padding: 1px 6px; border-radius: 9px; background: rgba(51, 140, 237, 0.22); color: var(--text-primary); }
   @media (max-width: 980px) {
     .grid, .split, .split.lean { grid-template-columns: 1fr; }
     .tiles, .minis, .minis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -124,12 +134,16 @@
 <body>
 <div class="viz-root">
 <main>
-  <h1>Hacksaw tracker</h1>
+  <h1 id="overview">Hacksaw tracker</h1>
   <p class="sub" id="updated">No data file found. Run run.ps1 to build docs/data.js.</p>
+  <nav class="topnav" id="topnav" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#market-share">Market share</a><a href="#stake-card">Stake money</a><a href="#games">Games</a><a href="#growth">Market growth</a><a href="#context">Context</a><a href="#reports">Reports</a><a href="#events-list">Events</a><a href="#all-data">All data</a>
+  </nav>
+  <p class="summary" id="summary" hidden></p>
 
   <div class="tiles" id="tiles"></div>
 
-  <h2>Market share</h2>
+  <h2 id="market-share">Market share</h2>
   <div class="grid">
     <section class="card wide">
       <h3>Who gets the plays at crypto casinos</h3>
@@ -149,10 +163,10 @@
     </section>
     <section class="card wide" id="stake-card">
       <h3>Who gets the money bet on Stake's slots</h3>
-      <p class="what">Share of all the money bet on Stake's slots, from Stake's own statistics for every game, which Bonushunt has recorded daily since 1 Oct 2026. Stake is the biggest crypto casino. Unlike Spindex's plays, this counts every bet by its size, so it's closer to what studios earn. Each point adds up the 7 days to that date, because a few very big bettors make single days jump.</p>
+      <p class="what">Share of all the money bet on Stake's slots, from Stake's own statistics for every game, which Bonushunt has recorded daily since 1 Oct 2026. Stake is the biggest crypto casino. Unlike Spindex's plays, this counts every bet by its size, so it's closer to what studios earn. Each point adds up the 7 days to that date, because single days jump around a lot.</p>
       <div class="chart"><canvas id="c-stake" role="img" aria-label="Share of money bet on Stake's slots by studio, 7 days at a time"></canvas></div>
       <h4>The same, leaving out Engine games</h4>
-      <p class="what">About 1,900 small studios publish only on Stake, through its Engine. Their games take most of the money, mainly from a handful of very big bettors. This is each studio's share of the rest.</p>
+      <p class="what">About 1,900 small studios publish only on Stake, through its Engine. Their games take most of the money, and their share swings a lot from week to week. This is each studio's share of the rest.</p>
       <div class="chart"><canvas id="c-stake-ex" role="img" aria-label="Share of money bet on Stake's slots outside Engine games, 7 days at a time"></canvas></div>
       <p class="caption" id="stake-note"></p>
     </section>
@@ -174,7 +188,7 @@
     </section>
   </div>
 
-  <h2>Hacksaw's games</h2>
+  <h2 id="games">Hacksaw's games</h2>
   <div class="grid">
     <section class="card wide">
       <h3>Newest Hacksaw games</h3>
@@ -196,7 +210,7 @@
     </section>
     <section class="card wide" id="topgame-tiles-card">
       <h3>Most played games over time</h3>
-      <p class="what">Hacksaw's top 30 games in one chart: each line is one game's 30-day plays at each daily reading. The scale is logarithmic, so a game that holds its ground is a flat line whatever its size, and a 20% drop looks the same for a big game as for a small one. Hover over a line, or tap it, to see which game it is.</p>
+      <p class="what">Hacksaw's top 30 games in one chart: each line is one game's 30-day plays at each daily reading. The scale is logarithmic, so a game that holds its ground is a flat line whatever its size, and a 20% drop looks the same for a big game as for a small one. Each game keeps its colour while it's in the top 30, and new releases are blue for their first 30 days before getting a colour of their own. A game that drops out keeps its colour for a week, then turns grey, and leaves the chart after 30 days outside. Hover over a line or a name below it, or tap it, to pick it out.</p>
       <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="30-day plays of Hacksaw's top 30 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
       <h4>One chart per game, each on its own scale</h4>
@@ -205,7 +219,7 @@
     </section>
   </div>
 
-  <h2>Market growth</h2>
+  <h2 id="growth">Market growth</h2>
   <div class="note">
     <p><strong>Reading these together.</strong> When a country licenses or bans online casinos, players move between offshore crypto sites and licensed ones. Check the numbered events before reading a jump as real growth or decline.</p>
     <p>Kick slot streams are mostly crypto casinos; Twitch only allows licensed sites. Portuguese-language viewers are mostly Brazil.</p>
@@ -250,7 +264,7 @@
     </section>
   </div>
 
-  <h2>Context</h2>
+  <h2 id="context">Context</h2>
   <div class="grid">
     <section class="card wide">
       <h3>Hacksaw revenue by quarter</h3>
@@ -266,7 +280,7 @@
     </section>
   </div>
 
-  <h2>Spindex vs Hacksaw's reports</h2>
+  <h2 id="reports">Spindex vs Hacksaw's reports</h2>
   <div class="grid">
     <section class="card wide" id="report-card">
       <h3>Does Spindex show what Hacksaw reports?</h3>
@@ -286,10 +300,10 @@
     </section>
   </div>
 
-  <h2>Events</h2>
+  <h2 id="events-list">Events</h2>
   <section class="card"><table id="events"><thead><tr><th>#</th><th>Date</th><th class="ev-side">Where</th><th class="ev-side">Side</th><th>What happened</th></tr></thead><tbody></tbody></table></section>
 
-  <h2>All data</h2>
+  <h2 id="all-data">All data</h2>
   <details class="card"><summary>Latest value of every series</summary>
     <table id="latest"><thead><tr><th>Series</th><th>Date</th><th class="num">Value</th></tr></thead><tbody></tbody></table>
   </details>
@@ -484,6 +498,19 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const games = all('spindex', 'game_plays_30d').filter(ownGame)
     .map(s => ({ key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: toXY(s) }));
   const gameRanks = all('spindex', 'game_new_rank').filter(ownGame).map(s => ({ key: s.series, pts: toXY(s) }));
+
+  // Stake, from Bonushunt: money bet per UTC day. Every number shown from it adds up the 7 days to that date.
+  const bhMap = (n, m = 'wagered_usd') => new Map(toXY(get('bonushunt', m, n)).map(p => [p.x, p.y]));
+  const bhWeek = (m, x) => { let s = 0; for (let i = 0; i < 7; i++) { const v = m.get(x - i * DAY); if (v == null) return null; s += v; } return s; };
+  const bhAll = bhMap('All slots'), bhEngine = bhMap('Stake Engine');
+  const bhDays = [...bhAll.keys()].sort((a, b) => a - b).filter(x => bhWeek(bhAll, x) != null);
+  const stakeShare = (name, exEngine) => {
+    const m = bhMap(name);
+    return bhDays.map(x => {
+      const a = bhWeek(m, x), t = bhWeek(bhAll, x), e = exEngine ? bhWeek(bhEngine, x) : 0;
+      return a == null || e == null ? null : { x, y: 100 * a / (t - e), n: 1 };
+    }).filter(Boolean);
+  };
 
   // ---- chart look -------------------------------------------------------------------
   Chart.defaults.font.family = FONT;
@@ -886,6 +913,18 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         `<div class="stack-key">${key(own, '--series-1', 'Hacksaw')}${key(rgs, '--series-2', 'OpenRGS')}${key(rest, '--neutral', 'everyone else')}</div>` });
   })();
 
+  (function stakeTiles() {
+    const shareLabel = "Hacksaw's share of Stake slot money, outside Engine", moneyLabel = "Money bet on Stake's slots a day";
+    const ex = stakeShare('Hacksaw Gaming', true), money = bhDays.map(x => ({ x, y: bhWeek(bhAll, x) / 7, n: 1 }));
+    if (!ex.length || !money.length) { tile(shareLabel, '–', 'no Bonushunt data yet', null); return tile(moneyLabel, '–', 'no Bonushunt data yet', null); }
+    const cur = ex[ex.length - 1], old = ex.filter(p => p.x <= cur.x - 30 * DAY).pop();
+    tile(shareLabel, fmtShare(cur.y), (old ? delta(cur.y - old.y, v => v.toFixed(1) + ' pp', 'vs 30 days earlier') + ' · ' : '') + '7 days to ' + fmtShort(cur.x),
+      { draw: c => sparkline(c, 'Hacksaw, outside Engine', ex, { fmt: fmtShare }) });
+    const usd = v => '$' + fmtNum(v), m = money[money.length - 1], mOld = money.filter(p => p.x <= m.x - 30 * DAY).pop();
+    tile(moneyLabel, usd(m.y), (mOld ? delta(pctChange(m.y, mOld.y), v => v.toFixed(1) + '%', 'vs 30 days earlier') + ' · ' : '') + '7-day average to ' + fmtShort(m.x),
+      { draw: c => sparkline(c, "Stake's slots", money, { fmt: usd }) });
+  })();
+
   const rev = toXY(get('hacksaw', 'revenue_meur', 'Hacksaw'));
   (function revenueTile() {
     if (!rev.length) return tile('Hacksaw revenue', '–', 'no quarters entered yet', null);
@@ -937,6 +976,79 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="delta">${t.sub}</div>` +
     (t.chart ? (t.chart.html || `<div class="spark"><canvas id="tile-${i}" role="img" aria-label="${esc(t.label)} over time"></canvas></div>`) : '') + '</div>').join('');
   tiles.forEach((t, i) => { if (t.chart && t.chart.draw) t.chart.draw(document.getElementById('tile-' + i)); });
+  // The numbers in one row of tiles line up: each label is as tall as the tallest label in its row.
+  const alignTiles = () => {
+    const labels = [...document.querySelectorAll('#tiles .label')], rows = new Map();
+    labels.forEach(l => { l.style.minHeight = ''; });
+    const tops = labels.map(l => Math.round(l.getBoundingClientRect().top)); // all measured before any is changed
+    labels.forEach((l, i) => rows.set(tops[i], Math.max(rows.get(tops[i]) || 0, l.getBoundingClientRect().height)));
+    labels.forEach((l, i) => { l.style.minHeight = rows.get(tops[i]) + 'px'; });
+  };
+  alignTiles();
+  addEventListener('resize', () => requestAnimationFrame(alignTiles));
+
+  // One line on what moved, written from the data at each build: every number in it is worked out here.
+  (function summary() {
+    const out = [], el = document.getElementById('summary');
+    const own = shares[0].points;
+    if (own.length) {
+      const cur = own[own.length - 1], base = own.filter(p => p.x <= cur.x - 7 * DAY).pop() || (own.length > 1 ? own[0] : null);
+      let s = `Hacksaw's own games had <b>${fmtShare(cur.y)}</b> of crypto slot plays on ${fmtShort(cur.x)}`;
+      if (base) {
+        const d = cur.y - base.y, a = Math.abs(d);
+        s += a < 0.005 ? `, the same as on ${fmtShort(base.x)}` : `, ${d > 0 ? 'up' : 'down'} ${a.toFixed(a < 0.1 ? 2 : 1)} percentage points since ${fmtShort(base.x)}`;
+      }
+      out.push(s + '.');
+    }
+    const ex = stakeShare('Hacksaw Gaming', true);
+    if (ex.length) {
+      const cur = ex[ex.length - 1], wk = ex.find(p => p.x === cur.x - 7 * DAY);
+      let s = `On Stake, Hacksaw took <b>${fmtShare(cur.y)}</b> of the money bet outside Engine games in the 7 days to ${fmtShort(cur.x)}`;
+      if (wk) s += `, ${cur.y >= wk.y ? 'up' : 'down'} from ${fmtShare(wk.y)} a week earlier`;
+      // "Highest since": the last earlier point at least as high, said only when that's 3 weeks back or more.
+      const before = ex.filter(p => p.x < cur.x).reverse(), hi = before.find(p => p.y >= cur.y), lo = before.find(p => p.y <= cur.y);
+      if (before.length && !hi) s += `, its highest since the data starts (${fmtShort(ex[0].x)})`;
+      else if (before.length && !lo) s += `, its lowest since the data starts (${fmtShort(ex[0].x)})`;
+      else if (hi && cur.x - hi.x >= 21 * DAY) s += `, its highest since ${fmtShort(hi.x)}`;
+      else if (lo && cur.x - lo.x >= 21 * DAY) s += `, its lowest since ${fmtShort(lo.x)}`;
+      out.push(s + '.');
+    }
+    const kick = weekAvg(kickSlots.filter(p => p.n >= FULL_DAY));
+    if (kick && kick.prev) {
+      const c = pctChange(kick.now, kick.prev);
+      out.push(`Kick slot viewers averaged ${fmtNum(kick.now)} over the last 7 days, ${c >= 0 ? 'up' : 'down'} ${Math.abs(c).toFixed(0)}% on the 7 days before.`);
+    }
+    if (!out.length) return;
+    el.innerHTML = '<b>This week:</b> ' + out.join(' ');
+    el.hidden = false;
+  })();
+
+  // Section menu: underline the section on screen. On a narrow screen the menu scrolls sideways: its right edge fades
+  // while there's more of it, and it scrolls itself to keep the underlined section in view.
+  (function sectionMenu() {
+    const nav = document.getElementById('topnav'), links = [...nav.querySelectorAll('a')];
+    const targets = links.map(a => document.getElementById(a.getAttribute('href').slice(1)));
+    const fadeEdge = () => nav.classList.toggle('more', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+    let shown = -1;
+    const mark = () => {
+      const y = window.scrollY + 90, atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let on = 0;
+      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top + window.scrollY <= y) on = i; });
+      if (atEnd) on = links.length - 1;
+      if (on === shown) return;
+      shown = on;
+      links.forEach((a, i) => a.classList.toggle('on', i === on));
+      const a = links[on];
+      if (a.offsetLeft < nav.scrollLeft) nav.scrollLeft = a.offsetLeft - 12;
+      else if (a.offsetLeft + a.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = a.offsetLeft + a.offsetWidth - nav.clientWidth + 12;
+      fadeEdge();
+    };
+    let queued = false;
+    window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; mark(); }); } }, { passive: true });
+    nav.addEventListener('scroll', fadeEdge, { passive: true });
+    addEventListener('resize', fadeEdge);
+    mark(); fadeEdge();
+  })();
 
   // ---- market share -------------------------------------------------------------------
   updated.textContent = 'Data built ' + fmtDay(Date.parse(T.generated)) + ' at ' + String(T.generated).slice(11, 16) + ' UTC. Collection runs every 3 hours.';
@@ -977,29 +1089,28 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
   // Stake, from Bonushunt: shares of the money bet, each point the sum of the 7 days to that date.
   (function stakeMoney() {
-    const W = (n, m = 'wagered_usd') => new Map(toXY(get('bonushunt', m, n)).map(p => [p.x, p.y]));
-    const tot = W('All slots'), eng = W('Stake Engine');
-    const week = (m, x) => { let s = 0; for (let i = 0; i < 7; i++) { const v = m.get(x - i * DAY); if (v == null) return null; s += v; } return s; };
-    const xs = [...tot.keys()].sort((a, b) => a - b).filter(x => week(tot, x) != null);
-    const shareOf = (name, exEngine) => {
-      const m = W(name);
-      return xs.map(x => {
-        const a = week(m, x), t = week(tot, x), e = exEngine ? week(eng, x) : 0;
-        return a == null || e == null ? null : { x, y: 100 * a / (t - e), n: 1 };
-      }).filter(Boolean);
-    };
-    const line = (name, color, exEngine) => ({ name, color, points: shareOf(name, exEngine) });
+    const line = (name, color, exEngine) => ({ name, color, points: stakeShare(name, exEngine) });
     lineChart('c-stake', [Object.assign(line('Stake Engine', '--series-6'), { name: 'Stake Engine studios', short: 'Stake Engine' }),
       line('Pragmatic Play', '--series-3'), line('Hacksaw Gaming', '--series-1'), line('Nolimit City', '--series-4')], { fmt: fmtShare, tick: tickPct });
     lineChart('c-stake-ex', [line('Pragmatic Play', '--series-3', true), line('Hacksaw Gaming', '--series-1', true),
       line('Nolimit City', '--series-4', true)], { fmt: fmtShare, tick: tickPct });
-    if (!xs.length) return;
-    const x = xs[xs.length - 1], perDay = (n, m) => week(W(n, m), x) / 7;
+    if (!bhDays.length) return;
+    const x = bhDays[bhDays.length - 1], perDay = (n, m) => bhWeek(bhMap(n, m), x) / 7;
     const usd = v => (v < 0 ? '−$' : '$') + fmtNum(Math.abs(v));
+    // Average bet over the 30 days to x: money bet divided by the number of bets.
+    const avgBet = n => {
+      const w = bhMap(n), b = bhMap(n, 'bets');
+      let sw = 0, sb = 0;
+      for (let i = 0; i < 30; i++) { const v = w.get(x - i * DAY), c = b.get(x - i * DAY); if (v != null && c != null) { sw += v; sb += c; } }
+      return sb ? sw / sb : null;
+    };
+    const bets = [['Engine games', 'Stake Engine'], ['Hacksaw', 'Hacksaw Gaming'], ['Pragmatic', 'Pragmatic Play'], ['Nolimit', 'Nolimit City']]
+      .map(([label, n]) => [label, avgBet(n)]).filter(([, v]) => v != null).map(([label, v]) => label + ' $' + v.toFixed(2));
     document.getElementById('stake-note').textContent = `In the 7 days to ${fmtDay(x)}, ${usd(perDay('All slots'))} a day was bet on Stake's slots and ` +
       `the house kept ${usd(perDay('All slots', 'ggr_usd'))} a day. On Hacksaw's games: ${usd(perDay('Hacksaw Gaming'))} bet and ` +
       `${usd(perDay('Hacksaw Gaming', 'ggr_usd'))} kept a day. What the house keeps is what studios get their cut of, but it swings with ` +
-      `big wins, so it needs longer stretches to mean much. Source: bonushunt.gg, from Stake's own game statistics.`;
+      `big wins, so it needs longer stretches to mean much.` + (bets.length ? ` Average bet over the 30 days to ${fmtShort(x)}: ${bets.join(', ')}.` : '') +
+      ` Source: bonushunt.gg, from Stake's own game statistics.`;
   })();
 
   lineChart('c-rgs', openRgsSeries(), { fmt: fmtShare, tick: tickPct, caption: when => `Reading of ${when}; with a second reading this becomes a line over time.` });
@@ -1037,22 +1148,30 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     }));
     const whenText = (key, x) => { const d = released.get(key); return d == null ? '' : (d > x ? 'out ' : '') + fmtShort(d); };
 
-    // New releases: every game out in the 30 days up to the reading, plus early access, with no cap. Spindex lists them
-    // newest first, so a game without a date (not read yet, or none on its page) goes by its place in that list: it
-    // counts until a game above it is older than 30 days.
-    const ranked = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === rankX) || {}).y }))
-      .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank);
-    const dated = ranked.some(r => released.get(r.key) != null);
-    let newest = [], undated = 0, older = false;
-    if (dated) {
-      for (const r of ranked) {
-        const d = released.get(r.key);
-        if (d != null && d < rankX - 30 * DAY) { older = true; continue; }
-        if (d == null) { if (older) continue; undated++; }
-        newest.push(byKey.get(r.key));
+    // New releases on a reading's day: every game out in the 30 days up to it, plus early access, with no cap. Spindex
+    // lists them newest first, so a game without a date (not read yet, or none on its page) goes by its place in that
+    // list: it counts until a game above it is older than 30 days. A day without that list goes by release dates alone.
+    const newestAt = x => {
+      const ranked = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === x) || {}).y }))
+        .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank);
+      if (!ranked.length) {
+        const keys = isFinite(x) ? games.filter(g => { const d = released.get(g.key); return d != null && d >= x - 30 * DAY; }).map(g => g.key) : [];
+        return { keys, undated: 0, dated: keys.length > 0 };
       }
-    } else newest = ranked.slice(0, 12).map(r => byKey.get(r.key));
-    const isNew = new Set(newest.map(g => g.key));
+      const dated = ranked.some(r => released.get(r.key) != null);
+      let keys = [], undated = 0, older = false;
+      if (dated) {
+        for (const r of ranked) {
+          const d = released.get(r.key);
+          if (d != null && d < x - 30 * DAY) { older = true; continue; }
+          if (d == null) { if (older) continue; undated++; }
+          keys.push(r.key);
+        }
+      } else keys = ranked.slice(0, 12).map(r => r.key);
+      return { keys, undated, dated };
+    };
+    const { dated, undated, keys: newKeys } = newestAt(rankX);
+    const newest = newKeys.map(k => byKey.get(k)), isNew = new Set(newKeys);
 
     if (newest.length) {
       const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: whenText(g.key, rankX) }));
@@ -1070,34 +1189,70 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     barChart(topCanvas, top.map(g => ({ name: g.name, color: css(isNew.has(g.key) ? '--series-1' : '--neutral'), v: at(g, lastX), extra: changeText(g, lastX) })),
       { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(lastX) });
 
-    // The whole top 30 in one chart: every game that has been in the top 30 at any daily reading, so a game that drops
-    // out stays on it and can be seen fading. Logarithmic scale: holding its ground is a flat line whatever the size.
-    // Lines are grey, new releases blue, as in the bars above; hovering or tapping a line picks it out and names it.
+    // The whole top 30 in one chart, plus games that dropped out in the last 30 days. Logarithmic scale: holding its
+    // ground is a flat line whatever the size. Colours follow the game, never its rank, and come from replaying every
+    // daily reading in order (option B, picked on 14 Dec 2026):
+    // - a game gets a colour when it enters the top 30 and keeps it while it's in; a new release gets a blue for its
+    //   first 30 days, then a colour of its own for good;
+    // - outside the top 30 it keeps its colour for 7 days, so a game wobbling around 30th doesn't flicker; then it
+    //   turns grey, and after 30 days outside it leaves the chart (its numbers stay saved);
+    // - a colour given up goes to the next game that needs one, the one given up longest ago first, and a game that
+    //   comes back gets its old colour if that's still free.
+    // Hovering or tapping a line, or a name in the list under the chart, picks it out.
     (function allTopGames() {
       const canvas = document.getElementById('c-topgames-all'), box = canvas.parentElement;
       if (pasteDates.length < 2) return showEmpty(box);
       const rankAt = x => games.filter(g => at(g, x) > 0).sort((a, b) => at(b, x) - at(a, x));
-      const ever = new Set(pasteDates.flatMap(x => rankAt(x).slice(0, 30).map(g => g.key)));
       const nowRank = new Map(rankAt(lastX).map((g, i) => [g.key, i + 1]));
-      const list = [...ever].map(k => byKey.get(k)).sort((a, b) => (nowRank.get(a.key) || 1e9) - (nowRank.get(b.key) || 1e9));
-      const dropped = list.filter(g => !(nowRank.get(g.key) <= 30)).length;
+      const HUES = [2, 3, 4, 5, 6, 7, 8].map(i => css('--series-' + i)); // blue is kept for new releases
+      const DASHES = [[], [10, 5], [4, 4], [1.5, 4], [12, 4, 2, 4]];
+      const BLUES = ['#338ced', '#6aabf1', '#9dc8f7', '#1b64be']; // blue steps that pass the palette checks on the card colour
+      const free = [...Array(HUES.length * DASHES.length).keys()], freeBlue = [...Array(BLUES.length * 2).keys()];
+      const st = new Map();
+      const take = s => { const i = free.indexOf(s.prev); s.look = (i >= 0 ? free.splice(i, 1)[0] : free.shift()) ?? null; s.prev = s.look; };
+      const giveUp = s => { if (s.look != null) free.push(s.look); if (s.blue != null) freeBlue.push(s.blue); s.look = s.blue = null; };
+      for (const x of pasteDates) {
+        const fresh = new Set(newestAt(x).keys), top = rankAt(x).slice(0, 30), inTop = new Set(top.map(g => g.key));
+        for (const g of top) {
+          let s = st.get(g.key);
+          if (!s) st.set(g.key, s = { on: false, outSince: null, look: null, blue: null, prev: null });
+          s.on = true; s.outSince = null;
+          if (s.look == null && s.blue == null) { if (fresh.has(g.key) && freeBlue.length) s.blue = freeBlue.shift(); else take(s); }
+        }
+        for (const [key, s] of st) {
+          if (!s.on || inTop.has(key)) continue;
+          if (s.outSince == null) s.outSince = x;
+          if (x - s.outSince >= 6 * DAY) giveUp(s);   // the 7th day outside: grey
+          if (x - s.outSince >= 29 * DAY) s.on = false; // the 30th day outside: off the chart
+        }
+        for (const [key, s] of st) if (s.blue != null && !fresh.has(key)) { freeBlue.push(s.blue); s.blue = null; take(s); }
+      }
+      const styleOf = s => (s.blue != null ? { color: BLUES[s.blue % BLUES.length], dash: s.blue >= BLUES.length ? [7, 4] : [], w: 2.25, fresh: true }
+        : s.look != null ? { color: HUES[s.look % HUES.length], dash: DASHES[Math.floor(s.look / HUES.length)], w: 1.75 }
+        : { color: css('--neutral'), dash: [], w: 1.25, grey: true });
+      const list = [...st].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s), r: nowRank.get(key) || Infinity }))
+        .sort((a, b) => (a.sty.grey ? 1 : 0) - (b.sty.grey ? 1 : 0) || a.r - b.r);
+      const outside = list.filter(e => e.r > 30).length;
       // One point per daily reading from the game's first to its last; a reading it is missing from breaks the line.
       const line = g => pasteDates.filter(x => x >= g.pts[0].x && x <= g.pts[g.pts.length - 1].x)
         .map(x => { const v = at(g, x); return { x, y: v > 0 ? v : null }; });
-      const vals = list.flatMap(g => g.pts.map(p => p.y)).filter(v => v > 0);
-      const lo = Math.min(...vals) / 1.15, hi = Math.max(...vals) * 1.15;
+      // The scale reaches down to a tenth of the 30th game's plays: a new game's first days sit below the chart and its
+      // line comes in from the bottom, instead of squashing the top 30 into the upper half.
+      const vals = list.flatMap(e => e.g.pts.map(p => p.y)).filter(v => v > 0);
+      const nowTop = rankAt(lastX), floor = nowTop.length ? at(nowTop[Math.min(29, nowTop.length - 1)], lastX) / 10 : 0;
+      const lo = Math.max(Math.min(...vals) / 1.15, floor), hi = Math.max(...vals) * 1.15;
       const steps = m => { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of m) { const s = k * 10 ** e; if (s >= lo && s <= hi) out.push(s); } return out; };
       const yTicks = steps([1, 2, 5]).length >= 4 ? steps([1, 2, 5]) : steps([1, 1.5, 2, 3, 5, 7]);
       const minX = pasteDates[0], maxX = lastX, span = (maxX - minX) / DAY, xTicks = timeTicks(minX, maxX);
       const fade = (c, a) => (/^#[0-9a-f]{6}$/i.test(c) ? `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})` : c);
-      const datasets = list.map(g => {
-        const fresh = isNew.has(g.key), color = css(fresh ? '--series-1' : '--neutral'), data = line(g);
-        return { label: g.name, data, $color: color, $w: fresh ? 2 : 1.5, $order: fresh ? 1 : 2, order: fresh ? 1 : 2,
-          borderColor: color, backgroundColor: color, borderWidth: fresh ? 2 : 1.5, borderJoinStyle: 'round', borderCapStyle: 'round',
+      const datasets = list.map(({ g, sty }) => {
+        const data = line(g), order = sty.fresh ? 1 : sty.grey ? 3 : 2;
+        return { label: g.name, data, $color: sty.color, $w: sty.w, $order: order, order,
+          borderColor: sty.color, backgroundColor: sty.color, borderWidth: sty.w, borderDash: sty.dash, borderJoinStyle: 'round', borderCapStyle: 'round',
           tension: 0, spanGaps: false, pointRadius: data.filter(p => p.y != null).length === 1 ? 3 : 0, pointHoverRadius: 5, pointHitRadius: 6,
           pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 };
       });
-      let picked = -1;
+      let picked = -1, keyRows = [];
       const pick = (chart, i) => {
         if (i === picked) return;
         picked = i;
@@ -1107,6 +1262,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
           d.order = k === i ? 0 : d.$order;
         });
         chart.update('none');
+        keyRows.forEach((el, k) => el.classList.toggle('on', k === i));
       };
       // A ring in the card's color around the picked line, so it stands clear of the lines it crosses. Leaving the chart
       // unpicks the line; this runs in Chart.js's own event order, after the last mouse move it handles.
@@ -1124,12 +1280,42 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
           ctx.stroke(); ctx.restore();
         }
       };
-      box.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
+      box.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${BLUES[0]}"></i>${dated ? 'New release, its first 30 days' : 'One of the 12 newest releases'}</span>` +
+        `<span><i style="background:linear-gradient(90deg,${HUES.slice(0, 4).join(',')})"></i>Every other game: a colour of its own</span>` +
+        `<span><i style="background:${css('--neutral')}"></i>Out of the top 30 for a week or more (off the chart after 30 days)</span></div>`);
+      // Names at the line ends for the games on the move, new releases and games outside the top 30, pushed apart so
+      // they don't overlap. Every game is named in the list under the chart and on hover. On a narrow screen: list only.
+      const tagged = list.map(e => !!e.sty.fresh || e.r > 30), roomy = box.clientWidth >= 620 && tagged.some(Boolean);
+      const endLabels = {
+        id: 'endLabels',
+        afterDatasetsDraw(chart) {
+          if (!roomy) return;
+          const ctx = chart.ctx, a = chart.chartArea, items = [];
+          chart.data.datasets.forEach((d, i) => {
+            if (!tagged[i]) return;
+            const pts = chart.getDatasetMeta(i).data.filter(p => !p.skip), p = pts[pts.length - 1];
+            if (p) items.push({ y: Math.min(Math.max(p.y, a.top + 6), a.bottom - 6), e: list[i] });
+          });
+          if (!items.length) return;
+          items.sort((p, q) => p.y - q.y);
+          for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + 15);
+          const over = items[items.length - 1].y - (a.bottom - 6);
+          if (over > 0) items.forEach(it => { it.y -= over; });
+          ctx.save(); ctx.font = F_VALUE; ctx.textBaseline = 'middle';
+          for (const it of items) {
+            ctx.strokeStyle = it.e.sty.color; ctx.lineWidth = 2.5; ctx.setLineDash(it.e.sty.dash);
+            ctx.beginPath(); ctx.moveTo(a.right + 8, it.y); ctx.lineTo(a.right + 24, it.y); ctx.stroke(); ctx.setLineDash([]);
+            const n = it.e.g.name;
+            ctx.fillStyle = css('--text-primary'); ctx.fillText(n.length > 20 ? n.slice(0, 19) + '…' : n, a.right + 30, it.y);
+          }
+          ctx.restore();
+        }
+      };
       const chart = new Chart(canvas, {
         type: 'line',
         data: { datasets },
         options: {
-          layout: { padding: { top: 30, right: 12 } },
+          layout: { padding: { top: 30, right: roomy ? 170 : 12 } },
           interaction: { mode: 'nearest', axis: 'xy', intersect: false },
           onHover: (e, active, c) => pick(c, active.length ? active[0].datasetIndex : -1),
           plugins: { tooltip: { enabled: false, external: externalTip } },
@@ -1141,15 +1327,28 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
                  border: { display: false }, grid: { color: css('--grid') }, ticks: { padding: 10, callback: v => fmtNum(v) } }
           }
         },
-        plugins: [quarterLines, eventLines, crosshair, halo]
+        plugins: [quarterLines, eventLines, crosshair, halo, endLabels]
       });
       chart.$tt = { fmt: fmtNum, title: dp => fmtDay(dp.parsed.x), more: dp => {
-        const g = list[dp.datasetIndex], r = nowRank.get(g.key), w = whenText(g.key, lastX);
+        const e = list[dp.datasetIndex], r = nowRank.get(e.g.key), w = whenText(e.g.key, lastX);
         return [r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
+          e.r > 30 ? `out of the top 30 since ${fmtShort(e.s.outSince)}` : '',
           w ? (w.startsWith('out') ? w : 'released ' + w) : ''].filter(Boolean).join(' · ');
       } };
-      box.insertAdjacentHTML('afterend', `<p class="caption">${list.length} games: the ${Math.min(30, nowRank.size)} most played on ${fmtDay(lastX)}` +
-        (dropped ? `, and ${dropped} that ${dropped > 1 ? 'were' : 'was'} in the top 30 at an earlier reading and ${dropped > 1 ? 'have' : 'has'} dropped out since.` : '.') + '</p>');
+      // The list under the chart: place, line, name, and 30-day plays or, for a game outside the top 30, since when.
+      const swatch = sty => `<svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="${sty.color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${sty.dash.join(' ')}"/></svg>`;
+      const status = e => (e.r <= 30 ? fmtNum(at(e.g, lastX)) : `${e.sty.grey ? 'grey' : isFinite(e.r) ? '#' + e.r : 'below 60'} · out since ${fmtShort(e.s.outSince)}`);
+      box.insertAdjacentHTML('afterend', `<div class="gamekey" id="topgames-key">${list.map((e, i) =>
+        `<div data-i="${i}"><span class="r">${e.r <= 30 ? e.r : ''}</span>${swatch(e.sty)}<span class="n">${esc(e.g.name)}</span>` +
+        `${e.sty.fresh ? '<span class="tag">NEW</span>' : ''}<span class="v">${status(e)}</span></div>`).join('')}</div>` +
+        `<p class="caption">${list.length} games: the ${list.length - outside} most played on ${fmtDay(lastX)}` +
+        (outside ? `, and ${outside} that ${outside > 1 ? 'have' : 'has'} dropped out of the top 30 in the last 30 days.` : '.') + '</p>');
+      keyRows = [...document.querySelectorAll('#topgames-key > div')];
+      keyRows.forEach((el, i) => {
+        el.addEventListener('mouseenter', () => pick(chart, i));
+        el.addEventListener('mouseleave', () => pick(chart, -1));
+        el.addEventListener('click', () => pick(chart, i));
+      });
     })();
 
     // One small chart per game, from the second daily reading on.
