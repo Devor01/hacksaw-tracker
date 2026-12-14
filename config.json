@@ -16,7 +16,9 @@
     "maxPagesPlatform": 60
   },
   "twitch": {
-    "games": ["Slots", "Virtual Casino"],
+    "_note": "categories: our name for each Twitch category and Twitch's fixed id for it. Until 14 Dec 2026 they were looked up by name, and 'Slots' returned a near-empty category instead of the real one, so readings before showFrom count Slots wrong: they stay in data/twitch.csv, but build.ps1 leaves them out of the dashboard.",
+    "categories": { "Slots": "498566", "Virtual Casino": "29452" },
+    "showFrom": "2026-12-14T16:28:33Z",
     "maxPages": 30
   },
   "webrank": {

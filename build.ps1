@@ -5,6 +5,13 @@
 
 $RawSources = @('kick', 'twitch')
 $RawDays = 21
+# Twitch readings before this time read the wrong "Slots" category (see config.json twitch._note). They stay in
+# data/twitch.csv but are left out here, so no chart shows them.
+$twitchFrom = [string](Get-TrackerConfig).twitch.showFrom
+if ($twitchFrom -and $twitchFrom -notmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') {
+    Write-Warning "build: config twitch.showFrom '$twitchFrom' is not a time like 2026-12-14T16:50:00Z; showing every Twitch reading"
+    $twitchFrom = ''
+}
 
 $files = @(Get-ChildItem -Path $DataDir -Filter *.csv -File) +
          @(Get-ChildItem -Path (Join-Path $DataDir 'manual') -Filter *.csv -File | Where-Object { $_.Name -ne 'events.csv' })
@@ -13,6 +20,7 @@ $agg = @{}
 foreach ($f in $files) {
     foreach ($r in (Import-Csv -Path $f.FullName)) {
         if (-not $r.time -or -not $r.value) { continue }
+        if ($r.source -eq 'twitch' -and $twitchFrom -and [string]::CompareOrdinal($r.time, $twitchFrom) -lt 0) { continue }
         $v = 0.0
         if (-not [double]::TryParse($r.value, [System.Globalization.NumberStyles]::Float, $Inv, [ref]$v)) { continue }
         $day = $r.time.Substring(0, 10)

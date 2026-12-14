@@ -14,7 +14,7 @@ Almost everything runs on GitHub's servers every 3 hours, with your computers of
 | Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Daily, by a scheduled task in the Claude app (see below) | The Claude app open on one of your computers |
 | Bonushunt | Money bet on Stake's slots and what the house kept, per day, for all slots, Hacksaw, Pragmatic, Nolimit and the Stake Engine studios together. From Stake's own game statistics, with history back to 1 Oct 2026 | Automatic, once a day ([bonushunt.gg](https://bonushunt.gg/provider-analytics) public API; its terms allow personal tracking) | Nothing |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
-| Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
+| Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites), read by Twitch's fixed category ids. Readings from before 14 Dec 2026 picked up the wrong "Slots" category: they stay in `data/twitch.csv` but the dashboard leaves them out (`twitch.showFrom` in `config.json`) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
 | CoinGecko | Bitcoin price, as a control | Automatic | Nothing |
 | Hacksaw reports | Quarterly revenue; and, to check Spindex against, the GGR split by game, the top 10 games' share and the rounds-played index | Manual: `data/manual/quarterly.csv` | Nothing |

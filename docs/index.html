@@ -938,7 +938,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   })();
 
   function streamTile(label, daily, raw) {
-    if (!daily.length) return tile(label, '–', label.startsWith('Twitch') ? 'starts once the Twitch keys are added' : 'waiting for API keys', null);
+    if (!daily.length) return tile(label, '–', 'no reading yet', null);
     const full = daily.filter(p => p.n >= FULL_DAY);
     if (full.length < 7 && raw.length) {
       const cur = raw[raw.length - 1];
