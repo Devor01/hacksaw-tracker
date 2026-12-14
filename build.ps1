@@ -7,7 +7,12 @@ $RawSources = @('kick', 'twitch')
 $RawDays = 21
 # Twitch readings before this time read the wrong "Slots" category (see config.json twitch._note). They stay in
 # data/twitch.csv but are left out here, so no chart shows them.
-$twitchFrom = [string](Get-TrackerConfig).twitch.showFrom
+$twitchFrom = (Get-TrackerConfig).twitch.showFrom
+# PowerShell 7 (GitHub's runner) reads a time in config.json as a date, Windows PowerShell 5.1 as text: turn it back
+# into text written like the times in the data files, so both compare the same way.
+if ($twitchFrom -is [DateTimeOffset]) { $twitchFrom = $twitchFrom.UtcDateTime }
+if ($twitchFrom -is [datetime]) { $twitchFrom = $twitchFrom.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', $Inv) }
+$twitchFrom = [string]$twitchFrom
 if ($twitchFrom -and $twitchFrom -notmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') {
     Write-Warning "build: config twitch.showFrom '$twitchFrom' is not a time like 2026-12-14T16:50:00Z; showing every Twitch reading"
     $twitchFrom = ''
