@@ -12,6 +12,7 @@ Almost everything runs on GitHub's servers every 3 hours, with your computers of
 | Source | What | How | Needs |
 |---|---|---|---|
 | Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Daily, by a scheduled task in the Claude app (see below) | The Claude app open on one of your computers |
+| Bonushunt | Money bet on Stake's slots and what the house kept, per day, for all slots, Hacksaw, Pragmatic, Nolimit and the Stake Engine studios together. From Stake's own game statistics, with history back to 1 Oct 2026 | Automatic, once a day ([bonushunt.gg](https://bonushunt.gg/provider-analytics) public API; its terms allow personal tracking) | Nothing |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
@@ -79,6 +80,8 @@ Once a week is enough: every Spindex number is a 30-day total, so each paste alr
 That run reads every provider's and every game's 30-day plays into `data/manual/spindex.csv` and `data/manual/spindex-games.csv` and empties the paste file. The New Releases list also records which games are newest. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
+
+`stakeEngine` lists the studios that publish through Stake's Engine (Stake's platform for small studios, about 1,900 of them). The share-over-time chart adds them up as one line. The list was taken from bonushunt.gg, which marks every studio whose games run on Engine, matched against Spindex's top 100 providers on 14 Dec 2026. A new Engine studio that climbs into Spindex's top 100 needs adding.
 
 ## Checking Spindex against Hacksaw's reports
 

@@ -139,13 +139,22 @@
     </section>
     <section class="card wide" id="share-card">
       <h3>Share over time: Hacksaw and its biggest rivals</h3>
-      <p class="what">Same base as above, one point per reading.</p>
+      <p class="what">Same base as above, one point per reading. "Stake Engine studios" adds up the small studios that publish through Stake's Engine (Valkyrie, Paperclip Gaming, Donut Gaming and 15 more in Spindex's top 100); each still has its own tile below. That line starts on 14 Dec 2026, the first reading of all 100.</p>
       <div class="chart"><canvas id="c-share" role="img" aria-label="Provider share of crypto-casino slot plays over time"></canvas></div>
     </section>
     <section class="card wide" id="provider-card">
       <h3>Every provider over time, one tile each</h3>
       <p class="what">Share of plays at each reading. Each tile has its own scale, so small studios' moves show too.</p>
       <div class="minis four" id="provider-tiles"></div>
+    </section>
+    <section class="card wide" id="stake-card">
+      <h3>Who gets the money bet on Stake's slots</h3>
+      <p class="what">Share of all the money bet on Stake's slots, from Stake's own statistics for every game, which Bonushunt has recorded daily since 1 Oct 2026. Stake is the biggest crypto casino. Unlike Spindex's plays, this counts every bet by its size, so it's closer to what studios earn. Each point adds up the 7 days to that date, because a few very big bettors make single days jump.</p>
+      <div class="chart"><canvas id="c-stake" role="img" aria-label="Share of money bet on Stake's slots by studio, 7 days at a time"></canvas></div>
+      <h4>The same, leaving out Engine games</h4>
+      <p class="what">About 1,900 small studios publish only on Stake, through its Engine. Their games take most of the money, mainly from a handful of very big bettors. This is each studio's share of the rest.</p>
+      <div class="chart"><canvas id="c-stake-ex" role="img" aria-label="Share of money bet on Stake's slots outside Engine games, 7 days at a time"></canvas></div>
+      <p class="caption" id="stake-note"></p>
     </section>
     <section class="card wide">
       <h3>Hacksaw's OpenRGS studios</h3>
@@ -370,6 +379,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const isRgs = (name, d) => rgsNow.includes(name) || (name in rgsLeft && d < rgsLeft[name]);
   const named = (cfg.shareProviders || []).slice(0, 4);
   const RGS = 'Hacksaw OpenRGS studios';
+  // Stake Engine studios (config stakeEngine) are added up as one line. Most rank below the top 20, so a day counts only
+  // when all 5 provider pages were read; with fewer, the sum would drop for no reason.
+  const engineSet = new Set(cfg.stakeEngine || []);
+  const ENGINE = 'Stake Engine studios';
   const providerColor = name => (ownSet.has(name) ? '--series-1' : name === RGS ? '--series-2'
     : named.includes(name) ? '--series-' + (named.indexOf(name) + 3) : name in rgsLeft ? '--series-7' : '--neutral');
   const readings = (function () {
@@ -382,10 +395,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       if (top.length < 20) return null; // no copy of page 1 that day, so no base to divide by
       const ownNames = Object.keys(row).filter(k => ownSet.has(k));
       const rgsNames = Object.keys(row).filter(k => isRgs(k, d));
+      const engNames = Object.keys(row).filter(k => engineSet.has(k));
       return {
         d, x: ts(d), row, top, base: sum(top.map(e => e[1])),
         own: ownNames.length ? sum(ownNames.map(k => row[k])) : null,
-        rgs: rgsNames.length ? sum(rgsNames.map(k => row[k])) : null // null: OpenRGS pages not copied that day
+        rgs: rgsNames.length ? sum(rgsNames.map(k => row[k])) : null, // null: OpenRGS pages not copied that day
+        engine: engNames.length && Object.keys(row).length >= 90 ? sum(engNames.map(k => row[k])) : null
       };
     }).filter(Boolean);
   })();
@@ -394,7 +409,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     points: readings.filter(r => f(r) != null).map(r => ({ x: r.x, y: 100 * f(r) / r.base, n: 1 })) });
   const plays = n => r => (n in r.row ? r.row[n] : null);
   function shareSeries() {
-    return [shareLine('Hacksaw own games', '--series-1', r => r.own), shareLine(RGS, '--series-2', r => r.rgs)]
+    return [shareLine('Hacksaw own games', '--series-1', r => r.own), shareLine(RGS, '--series-2', r => r.rgs),
+      Object.assign(shareLine(ENGINE, '--series-6', r => r.engine), { short: 'Stake Engine' })]
       .concat(named.map(n => shareLine(n, providerColor(n), plays(n))));
   }
   function openRgsSeries() {
@@ -958,6 +974,33 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     document.getElementById('share-card').hidden = true;
     document.getElementById('provider-card').hidden = true;
   }
+
+  // Stake, from Bonushunt: shares of the money bet, each point the sum of the 7 days to that date.
+  (function stakeMoney() {
+    const W = (n, m = 'wagered_usd') => new Map(toXY(get('bonushunt', m, n)).map(p => [p.x, p.y]));
+    const tot = W('All slots'), eng = W('Stake Engine');
+    const week = (m, x) => { let s = 0; for (let i = 0; i < 7; i++) { const v = m.get(x - i * DAY); if (v == null) return null; s += v; } return s; };
+    const xs = [...tot.keys()].sort((a, b) => a - b).filter(x => week(tot, x) != null);
+    const shareOf = (name, exEngine) => {
+      const m = W(name);
+      return xs.map(x => {
+        const a = week(m, x), t = week(tot, x), e = exEngine ? week(eng, x) : 0;
+        return a == null || e == null ? null : { x, y: 100 * a / (t - e), n: 1 };
+      }).filter(Boolean);
+    };
+    const line = (name, color, exEngine) => ({ name, color, points: shareOf(name, exEngine) });
+    lineChart('c-stake', [Object.assign(line('Stake Engine', '--series-6'), { name: 'Stake Engine studios', short: 'Stake Engine' }),
+      line('Pragmatic Play', '--series-3'), line('Hacksaw Gaming', '--series-1'), line('Nolimit City', '--series-4')], { fmt: fmtShare, tick: tickPct });
+    lineChart('c-stake-ex', [line('Pragmatic Play', '--series-3', true), line('Hacksaw Gaming', '--series-1', true),
+      line('Nolimit City', '--series-4', true)], { fmt: fmtShare, tick: tickPct });
+    if (!xs.length) return;
+    const x = xs[xs.length - 1], perDay = (n, m) => week(W(n, m), x) / 7;
+    const usd = v => (v < 0 ? '−$' : '$') + fmtNum(Math.abs(v));
+    document.getElementById('stake-note').textContent = `In the 7 days to ${fmtDay(x)}, ${usd(perDay('All slots'))} a day was bet on Stake's slots and ` +
+      `the house kept ${usd(perDay('All slots', 'ggr_usd'))} a day. On Hacksaw's games: ${usd(perDay('Hacksaw Gaming'))} bet and ` +
+      `${usd(perDay('Hacksaw Gaming', 'ggr_usd'))} kept a day. What the house keeps is what studios get their cut of, but it swings with ` +
+      `big wins, so it needs longer stretches to mean much. Source: bonushunt.gg, from Stake's own game statistics.`;
+  })();
 
   lineChart('c-rgs', openRgsSeries(), { fmt: fmtShare, tick: tickPct, caption: when => `Reading of ${when}; with a second reading this becomes a line over time.` });
   (function rgsStudios() {

@@ -1,9 +1,14 @@
 {
-  "_studiosNote": "Names exactly as Spindex spells them. openRgs: studios that release games through Hacksaw's OpenRGS today. openRgsLeft: studios that left, with the date they left; they count as OpenRGS before that date. shareProviders: up to 4 rivals drawn as their own line.",
+  "_studiosNote": "Names exactly as Spindex spells them. openRgs: studios that release games through Hacksaw's OpenRGS today. openRgsLeft: studios that left, with the date they left; they count as OpenRGS before that date. shareProviders: up to 4 rivals drawn as their own line. stakeEngine: studios that publish through Stake's Engine, added up as one line in the share-over-time chart; taken on 2026-12-14 from bonushunt.gg, which marks every studio whose games run on Engine (only Spindex's top 100 providers checked).",
   "hacksawOwn": ["Hacksaw Gaming"],
   "openRgs": ["Kitsune Studios", "NowNow Gaming", "Bullshark Games", "Chaos Clinic", "Jinx Gaming", "Zerplaay Games", "Pineapple Play", "Foxhound Games", "Aloha Gaming", "Good Times Studios"],
   "openRgsLeft": { "Backseat Gaming": "2026-09-09" },
   "shareProviders": ["Pragmatic Play", "Nolimit City", "BGaming"],
+  "stakeEngine": ["Valkyrie", "Paperclip Gaming", "Donut Gaming", "Meta Gaming", "Massive Studios", "Titan Gaming", "Uppercut Gaming", "Twist Gaming", "Black Coffee Studios", "Colorful Play", "Degen Lab", "Bad Decision Gaming", "Butter", "Creative City", "Coreffect Interactive", "Terminal Games", "Evoslot", "Xposed Studios"],
+  "bonushunt": {
+    "_note": "Up to 4 studios, as bonushunt.gg spells them; 'Stake Engine' is its sum of every Engine studio.",
+    "studios": ["Hacksaw Gaming", "Pragmatic Play", "Nolimit City", "Stake Engine"]
+  },
   "kick": {
     "categoryName": "Slots & Casino",
     "categoryId": null,
