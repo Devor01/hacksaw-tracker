@@ -193,6 +193,18 @@
     <p><strong>Stake on its own.</strong> Everything in this section comes from Stake's own statistics for every game, which Bonushunt has recorded daily since 1 Oct 2026. Stake is the biggest crypto casino. Spindex samples the public bet feeds of 9 casinos; these are Stake's own totals for each game, in spins and in dollars.</p>
   </div>
   <div class="grid">
+    <section class="card wide" id="stake-health-card">
+      <h3>Is Hacksaw healthy at Stake? Three questions</h3>
+      <p class="what">Stake's own daily figures for Hacksaw's games, from 1 Oct 2026. Read them in order. If players keep playing (1) and keep betting (2), a bad stretch in what the house kept (3) is luck, not players leaving. Over time revenue follows the money bet, because big wins even out.</p>
+      <h4>1. Are players still playing Hacksaw's games? Spins a day</h4>
+      <div class="chart"><canvas id="c-health-spins" role="img" aria-label="Spins a day on Hacksaw's games at Stake, 7-day average"></canvas></div>
+      <h4>2. How much are they betting? Money bet a day</h4>
+      <div class="chart"><canvas id="c-health-money" role="img" aria-label="Money bet a day on Hacksaw's games at Stake, 7-day average"></canvas></div>
+      <h4>3. What did the house keep? A day, averaged over 30 days</h4>
+      <p class="what">The revenue Hacksaw gets its cut of. It swings with big wins: players can come out ahead for weeks, and then it drops below zero. So it needs long stretches to mean anything, and a dip here alone isn't a warning.</p>
+      <div class="chart"><canvas id="c-health-kept" role="img" aria-label="What Stake kept a day on Hacksaw's games, 30-day average"></canvas></div>
+      <p class="caption">Spins and money bet are averages over the 7 days to each date, because single days jump around. Source: bonushunt.gg, from Stake's own game statistics.</p>
+    </section>
     <section class="card wide" id="stake-tiles-card">
       <h3>Spins and money a day: Hacksaw, its rivals and all of Stake</h3>
       <p class="what" id="stake-tiles-what">Each number is the average per day over the last 7 days, because single days jump around a lot. Each tile has its own scale.</p>
@@ -830,7 +842,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       .filter(s => s.points.length);
     const xs = new Set(full.flatMap(s => s.points.map(p => p.x)));
     if (xs.size < 2) return firstReading(box, full.length ? full : series, opt);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), span = (maxX - minX) / DAY;
+    const minX = Math.min(opt.minX ?? Infinity, ...xs), maxX = Math.max(...xs), span = (maxX - minX) / DAY; // minX: line up with other charts
     const ticks = timeTicks(minX, maxX, !opt.readings);
     const labelW = Math.max(...full.map(s => textW(s.name, F_LABEL) + 6 + textW(fmt(s.points[s.points.length - 1].y), F_VALUE))) + 36;
     const ends = full.length <= 5 && box.clientWidth - labelW >= 380; // otherwise a legend above, so the plot keeps its width
@@ -1252,6 +1264,22 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       `${usd(perDay('Hacksaw Gaming', 'ggr_usd'))} kept a day. What the house keeps is what studios get their cut of, but it swings with ` +
       `big wins, so it needs longer stretches to mean much.` + (bets.length ? ` Average bet over the 30 days to ${fmtShort(x)}: ${bets.join(', ')}.` : '') +
       ` Source: bonushunt.gg, from Stake's own game statistics.`;
+  })();
+
+  // Hacksaw at Stake in three layers: spins (are players still there), money bet (the revenue base) and what the
+  // house kept (the noisy outcome, averaged over 30 days).
+  (function stakeHealth() {
+    const avgOver = (m, n) => [...m.keys()].sort((a, b) => a - b).map(x => {
+      let sum = 0;
+      for (let i = 0; i < n; i++) { const v = m.get(x - i * DAY); if (v == null) return null; sum += v; }
+      return { x, y: sum / n, n: 1 };
+    }).filter(Boolean);
+    const one = (name, points) => [{ name, color: '--series-1', points }];
+    const tickSigned = (v, i, ticks) => (v < 0 ? '−$' : '$') + tickNum(Math.abs(v), i, ticks);
+    const spins = avgOver(bhMap('Hacksaw Gaming', 'bets'), 7), minX = spins.length ? spins[0].x : undefined;
+    lineChart('c-health-spins', one('Spins a day', spins), { fmt: fmtNum });
+    lineChart('c-health-money', one('Money bet a day', avgOver(bhMap('Hacksaw Gaming'), 7)), { fmt: fmtMoney, tick: tickUsd, minX });
+    lineChart('c-health-kept', one('House kept a day', avgOver(bhMap('Hacksaw Gaming', 'ggr_usd'), 30)), { fmt: fmtMoney, tick: tickSigned, minX });
   })();
 
   // Spins and money a day on Stake, one tile each: all slots, without Engine games, Engine, and the three studios.

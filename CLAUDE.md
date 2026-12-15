@@ -116,6 +116,10 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - A Stake section: spins and money a day for all slots, outside Engine, Engine, Pragmatic, Hacksaw and Nolimit,
     then the share card. A "Hacksaw at Stake, month by month" card was removed the same day: the user didn't
     understand it.
+- **"Is Hacksaw healthy at Stake? Three questions"** (15 Dec 2026), first in the Stake section: spins a day (are
+  players still there), money bet a day (the revenue base) and what the house kept, as a 30-day average (noisy, luck).
+  The user's view: revenue follows money bet over time; spins show long-term engagement. No warning lights and no
+  "should have kept" estimate: 75 days put the house's usual cut anywhere from 1% to 5%, and the user found it unclear.
 - **Stake Engine counts in every share view** (15 Dec 2026): the user sees Engine as the major disrupting force. It is
   one bar, line or tile in Spindex's shares and in Stake's shares of money and of spins; the overview tile and "This
   week" use Hacksaw's share of all Stake slot money. Keep the charts that leave Engine out as well.
