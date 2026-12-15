@@ -20,7 +20,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Collectors** (PowerShell; GitHub runs PowerShell 7 on Ubuntu):
   - kick: Slots & Casino viewers, by language, and a share of all Kick viewers
   - twitch: Slots plus Virtual Casino, by fixed category id
-  - bonushunt: money bet on Stake's slots per UTC day, from 1 Oct 2026
+  - bonushunt: spins, money bet and what the house kept on Stake's slots per UTC day, from 1 Oct 2026. Bonushunt
+    fills a day in over several hours, so a day is saved only once it ended 15 hours ago, and each request reads the
+    newest 3 saved days again. The page leaves out a day with under a quarter of the usual spins.
   - webrank: Tranco ranks
   - crypto: the Bitcoin price from CoinGecko
   - spindex_paste: turns the Spindex paste files into data
@@ -95,7 +97,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Design.** The page uses the dark design ("design 2", picked 14 Dec 2026) with:
   - a section menu that stays at the top
   - a "This week" line computed from the data
-  - 8 tiles
+  - 12 tiles (since 15 Dec 2026): Hacksaw first, then all of Stake's slots, revenue, then streams, web rank, Bitcoin
   The palette passes the dataviz checks on the card colour #121821.
 - **Most played games over time** uses colour option B (picked 14 Dec 2026). The colours come from replaying every
   daily reading, so a colour follows the game, never its rank:
@@ -103,6 +105,19 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - New releases are blue for their first 30 days, then get their own look for good.
   - A game outside the top 30 turns grey on its 7th day out and leaves the chart on its 30th.
   - Freed looks are reused oldest first. A game that comes back gets its old look if it's still free.
+  - Names on the right: the 10 most played (asked 15 Dec 2026), the new releases and the games that left the top 30.
+  - Wording: a game "left the top 30" on a date; an early-access game is "due" on its release date. "Out" meant both
+    and confused the user.
+- **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
+  and health, and wants Claude to suggest what serves that, not only build what was asked. Share can fall while
+  Hacksaw still grows, so the page also shows the real numbers behind the shares:
+  - Market share: "Plays, not just shares", each provider's 30-day plays as a change since the first reading, and
+    one tile each.
+  - A Stake section: Hacksaw at Stake month by month (spins, money bet, what the house kept, per day), spins and
+    money a day for all slots, outside Engine, Engine, Pragmatic, Hacksaw and Nolimit, then the share card.
+  - Market growth starts with the whole market: Stake's spins and money a day, and Spindex's top 20 added up.
+  - The reports table has a "Stake (spins)" column: Hacksaw's spins a day at Stake against the quarter before. The
+    first value comes with Q1 2027.
 - **Twitch** reads categories by fixed id since 14 Dec 2026 16:29 UTC: Slots 498566, Virtual Casino 29452.
   - The earlier lookup by name picked up a near-empty "Slots" category.
   - Readings before `twitch.showFrom` stay in data/twitch.csv but aren't shown. The user asked for no event marker.
