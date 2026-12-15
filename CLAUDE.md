@@ -111,10 +111,14 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
   and health, and wants Claude to suggest what serves that, not only build what was asked. Share can fall while
   Hacksaw still grows, so the page also shows the real numbers behind the shares:
-  - Market share: "Plays, not just shares", each provider's 30-day plays as a change since the first reading, and
-    one tile each.
-  - A Stake section: Hacksaw at Stake month by month (spins, money bet, what the house kept, per day), spins and
-    money a day for all slots, outside Engine, Engine, Pragmatic, Hacksaw and Nolimit, then the share card.
+  - Market share: "Plays, not just shares", each provider's 30-day plays in real numbers (not % change, the user
+    asked 15 Dec), Stake Engine studios included, and one tile each.
+  - A Stake section: spins and money a day for all slots, outside Engine, Engine, Pragmatic, Hacksaw and Nolimit,
+    then the share card. A "Hacksaw at Stake, month by month" card was removed the same day: the user didn't
+    understand it.
+- **Stake Engine counts in every share view** (15 Dec 2026): the user sees Engine as the major disrupting force. It is
+  one bar, line or tile in Spindex's shares and in Stake's shares of money and of spins; the overview tile and "This
+  week" use Hacksaw's share of all Stake slot money. Keep the charts that leave Engine out as well.
   - Market growth starts with the whole market: Stake's spins and money a day, and Spindex's top 20 added up.
   - The reports table has a "Stake (spins)" column: Hacksaw's spins a day at Stake against the quarter before. The
     first value comes with Q1 2027.
