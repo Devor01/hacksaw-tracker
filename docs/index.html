@@ -38,7 +38,12 @@
   .toggles button[aria-pressed=true] { color: var(--text-primary); background: #1b2738; border-color: #2f4a6e; }
   .warn { border: 1px solid rgba(210, 142, 5, 0.45); border-left: 4px solid var(--series-4); background: rgba(210, 142, 5, 0.08); border-radius: 6px; padding: 10px 14px; font-size: 14px; margin: 0 0 4px; max-width: 100ch; }
   .warn b { color: #f0b429; }
-  .engine-why { margin: 8px 0 18px; }
+  .fold.warn { margin: 0 0 18px; }
+  .warn > summary { color: var(--text-primary); font-weight: 400; padding: 0; }
+  .warn[open] > summary { margin-bottom: 12px; }
+  .warn-more { color: var(--series-1); font-weight: 600; white-space: nowrap; margin-left: 4px; }
+  .warn-more::before { content: 'Show why'; }
+  .warn[open] .warn-more::before { content: 'Hide'; }
   .engine-why table { max-width: 760px; margin: 4px 0 12px; }
   .engine-why p { color: var(--text-secondary); font-size: 14px; margin: 0 0 10px; max-width: 100ch; }
   .key { color: var(--text-secondary); font-size: 13.5px; margin: 14px 0 0; max-width: 110ch; }
@@ -179,8 +184,7 @@
     <section class="card wide" id="plays-card">
       <h3>Hacksaw and competitors: plays in the last 30 days at <span class="ncas">nine</span> crypto casinos</h3>
       <p class="what">Source: Spindex, which records bets from the public bet feeds of crypto casinos. It captures a sample of bets rather than all of them, and captures some studios more completely than others. A play is one bet of any size.</p>
-      <div class="warn"><b>Stake Engine figures from Spindex are not reliable.</b> <span class="engine-warn">Spindex records far less of Stake Engine play than of other studios' play, so the Stake Engine line is far below its real size.</span> Do not compare it with the other lines. For Stake Engine, use Stake's own figures in "Percentage of Stake's slot activity, by studio".</div>
-      <details class="fold engine-why" open><summary>Why: Spindex checked against Stake's own counts</summary><div class="engine-why-body"></div></details>
+      <details class="fold warn engine-why" open><summary><b>Stake Engine figures from Spindex are not reliable.</b> <span class="warn-more"></span></summary><div class="engine-why-body"></div></details>
       <div class="chart"><canvas id="c-plays" role="img" aria-label="Plays in the last 30 days: Hacksaw, competitors and Stake Engine studios"></canvas></div>
       <div class="empty" hidden>This chart starts with the second Spindex reading.</div>
       <details class="fold" open><summary>Show one chart per studio</summary>
@@ -215,8 +219,7 @@
     <section class="card wide" id="share-card">
       <h3>Percentage of plays at <span class="ncas">nine</span> crypto casinos, by studio</h3>
       <p class="what">Source: Spindex. Each studio's plays over the last 30 days as a percentage of the combined plays of the 20 largest studios, at each daily reading. Licensed casinos are not covered. Stake Engine studios are combined into one line.</p>
-      <div class="warn"><b>Stake Engine figures from Spindex are not reliable.</b> <span class="engine-warn">Spindex records far less of Stake Engine play than of other studios' play, so the Stake Engine line is far below its real size.</span> Do not compare it with the other lines. For Stake Engine, use Stake's own figures in "Percentage of Stake's slot activity, by studio".</div>
-      <details class="fold engine-why" open><summary>Why: Spindex checked against Stake's own counts</summary><div class="engine-why-body"></div></details>
+      <details class="fold warn engine-why" open><summary><b>Stake Engine figures from Spindex are not reliable.</b> <span class="warn-more"></span></summary><div class="engine-why-body"></div></details>
       <div class="chart"><canvas id="c-share" role="img" aria-label="Percentage of crypto-casino slot plays by studio over time"></canvas></div>
       <details class="fold" open><summary>Show the latest reading for every studio</summary>
         <div class="chart"><canvas id="c-league" role="img" aria-label="Each studio's percentage of crypto-casino slot plays, latest reading"></canvas></div>
@@ -1194,25 +1197,29 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const rows = [['Hacksaw', r.own, 'Hacksaw Gaming'], ['Pragmatic Play', plays('Pragmatic Play')(r), 'Pragmatic Play'],
       ['Nolimit City', plays('Nolimit City')(r), 'Nolimit City'], ['Stake Engine studios', r.engine, 'Stake Engine']]
       .map(([name, sp, bh]) => ({ name, sp, st: sum30(bh) })).filter(x => x.sp != null && x.st).map(x => Object.assign(x, { rate: 100 * x.sp / x.st }));
-    const eng = rows.find(x => x.name === 'Stake Engine studios'), others = rows.filter(x => x !== eng);
-    if (!eng || !others.length) { boxes.forEach(b => { b.hidden = true; }); return; }
-    const lo = Math.min(...others.map(x => x.rate)), hi = Math.max(...others.map(x => x.rate)), times = Math.round(lo / eng.rate);
-    const f = v => v.toFixed(v < 1 ? 2 : 1);
-    document.querySelectorAll('.engine-warn').forEach(el => {
-      el.textContent = `For every 100 spins Stake itself counts, Spindex records about ${f(lo)} to ${f(hi)} plays for Hacksaw, Pragmatic Play and Nolimit City, ` +
-        `but only ${f(eng.rate)} for Stake Engine studios, at least ${times} times less. The Stake Engine line is therefore far below its real size.`;
-    });
-    const html = `<p>Stake publishes its own spin count for every studio (collected via Bonushunt), so Spindex can be checked against it. ` +
-      `The table compares the two over the 30 days to ${fmtDay(end)}. Spindex's figure covers all ${casWord} casinos it reads, Stake included, ` +
-      `so it would be above Stake's count if it recorded every bet.</p>` +
-      `<div class="scroll-x"><table><thead><tr><th>Studio</th><th class="num">Spindex: plays, ${casWord} casinos</th><th class="num">Stake: its own spin count</th><th class="num">Spindex plays per 100 Stake spins</th></tr></thead><tbody>` +
+    const eng = rows.find(x => x.name === 'Stake Engine studios'), hs = rows.find(x => x.name === 'Hacksaw');
+    if (!eng || !hs) { boxes.forEach(b => { b.hidden = true; }); return; }
+    const others = rows.filter(x => x !== eng), lo = Math.min(...others.map(x => x.rate)), hi = Math.max(...others.map(x => x.rate));
+    const k = hs.rate / eng.rate, nEng = Object.keys(r.row).filter(n => engineSet.has(n)).length;
+    const f = v => v.toFixed(v < 1 ? 2 : 1), times = v => (v >= 10 ? Math.round(v) : v.toFixed(1));
+    const html =
+      `<p>Stake publishes its own spin count for every studio (collected via Bonushunt). The table sets it against Spindex for the same 30 days, to ${fmtDay(end)}.</p>` +
+      `<div class="scroll-x"><table><thead><tr><th>Studio</th><th class="num">Spindex: plays, ${casWord} casinos</th><th class="num">Stake: its own spin count, Stake only</th><th class="num">Spindex plays per 100 Stake spins</th></tr></thead><tbody>` +
       rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${fmtNum(x.sp)}</td><td class="num">${fmtNum(x.st)}</td><td class="num">${f(x.rate)}</td></tr>`).join('') +
       `</tbody></table></div>` +
-      `<p>Spindex records only a sample of bets for every studio, but for Hacksaw, Pragmatic Play and Nolimit City the sample is of a similar size ` +
-      `(${f(lo)} to ${f(hi)} per 100), so those lines can be compared with each other. For Stake Engine studios it is ${f(eng.rate)} per 100: ` +
-      `the Stake Engine line understates its real size by a factor of roughly ${times} or more relative to the other lines, and its percentage of plays is understated in the same way.</p>` +
-      `<p>One known cause: Spindex lists at most its 100 largest providers, and Stake Engine consists of about 1,900 small studios, most of which fall outside that list. ` +
-      `This does not fully explain a gap this large, and Spindex does not publish how it samples. Stake's own figures count every spin and are the reliable source for Stake Engine.</p>`;
+      `<p><b>Reading the last column.</b> It is not the share of bets Spindex records, because the two counts cover different casinos: Spindex ${casWord}, Stake's count only Stake. ` +
+      `Hacksaw, Pragmatic Play and Nolimit City games also run at the other casinos Spindex reads, which raises their figure. Stake Engine games run mainly on Stake, so theirs is raised much less. ` +
+      `Part of the gap between ${f(hs.rate)} and ${f(eng.rate)} comes from this.</p>` +
+      `<p><b>Why that alone does not explain it.</b> Let s be Stake's share of Hacksaw's play across the ${casWord} casinos. Hacksaw's real total there is then ` +
+      `${fmtNum(hs.st)} ÷ s, and Spindex records ${f(hs.rate)} × s plays per 100 of those real spins, against ${f(eng.rate)} for Stake Engine. ` +
+      `The gap is therefore ${times(k)} × s: about ${times(k / 2)} times if Stake is half of Hacksaw's play, and about ${times(k / 4)} times if it is a quarter. ` +
+      `It disappears only if Stake is about ${(100 / k).toFixed(1)}% of Hacksaw's play at these casinos. Stake is widely reported to be the largest crypto casino, ` +
+      `but Spindex does not publish figures per casino, so s cannot be measured here.</p>` +
+      `<p><b>Other known causes.</b> Spindex's Stake Engine figure adds up only the ${nEng} Engine studios in its list of the 100 largest providers; Stake's count covers all of them, about 1,900. ` +
+      `How Spindex samples bets is not published.</p>` +
+      `<p><b>What this means for the charts.</b> The Stake Engine line in Spindex's charts is well below its real size; by how much cannot be measured here. ` +
+      `For the other studios Spindex's samples also differ in size (${f(lo)} to ${f(hi)} per 100 above), so percentages between studios are approximate, ` +
+      `while changes over time for the same studio are more dependable. Stake's own figures count every spin and are the reliable source for Stake Engine.</p>`;
     document.querySelectorAll('.engine-why-body').forEach(el => { el.innerHTML = html; });
   })();
 

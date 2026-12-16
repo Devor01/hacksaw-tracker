@@ -107,10 +107,14 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Stake shares: one chart with buttons, Spins / Amount wagered and Including / Excluding Stake Engine.
   - Streaming market share shows both Kick and Twitch as percentages.
   - Web ranks removed (the user found them uninformative); the collector still runs.
-  - Spindex's Stake Engine figures carry a yellow warning and a "Why" fold-out (16 Dec 2026), worked out from the data
-    at each build: Spindex plays per 100 of Stake's own spins, over the same 30 days. On 14 Dec: Hacksaw 2.9,
-    Pragmatic 1.4, Nolimit 3.5, Stake Engine 0.10. Known cause: Spindex lists at most 100 providers; it doesn't fully
-    explain the gap.
+  - Spindex's Stake Engine figures carry a yellow box, "Stake Engine figures from Spindex are not reliable", that
+    opens on click to the full explanation (16 Dec 2026), worked out from the data at each build: Spindex plays per
+    100 of Stake's own spins, over the same 30 days (14 Dec: Hacksaw 2.9, Pragmatic 1.4, Nolimit 3.5, Engine 0.10).
+    The user pointed out that part of the gap is the comparison itself: Spindex covers nine casinos, Stake's count
+    only Stake, and Engine games run mainly on Stake. The gap is then 29 × s (s = Stake's share of Hacksaw's play at
+    the nine casinos, not measurable) and only closes at s ≈ 3.4%. Other causes: Spindex lists at most 100 providers
+    (18 Engine studios of about 1,900); its sampling method is not published. Never state the gap as all Spindex's
+    fault.
   - Numbered event markers explain themselves on hover or tap; a key line under the tiles says what markers and
     quarter lines are (the user couldn't tell).
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
