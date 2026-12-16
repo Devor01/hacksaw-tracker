@@ -496,13 +496,14 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         shareLine(n + ' (left ' + fmtMonth(ts(rgsLeft[n])) + ')', i ? '--series-8' : '--series-7', plays(n)), { short: n })));
   }
 
-  // Kick and Twitch: until a week of full days is in, the charts draw every 3-hourly reading; after that, daily averages.
+  // Kick and Twitch: the charts always draw every 3-hourly reading (the owner wants all data shown, never averaged away).
+  // The daily-average code paths below stay for a possible daily line drawn on top later.
   const kickSlotsS = get('kick', 'viewers', 'slots_casino'), kickTotalS = get('kick', 'viewers', 'platform_total');
   const kickSlots = toXY(kickSlotsS), kickTotal = toXY(kickTotalS);
   const kickSlotsR = rawXY(kickSlotsS), kickTotalR = rawXY(kickTotalS);
   const twitchSlots = sumByDate(all('twitch', 'viewers').map(toXY));
   const twitchSlotsR = sumByDate(all('twitch', 'viewers').map(rawXY));
-  const READINGS = kickSlots.filter(p => p.n >= FULL_DAY).length < 7 && kickSlotsR.length > 1;
+  const READINGS = kickSlotsR.length > 1;
 
   const LANG_SLOTS = { en: 1, pt: 2, es: 3, de: 4, tr: 5, ru: 6, fr: 7 };
   const langName = code => {
@@ -1573,7 +1574,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       { name: '20 largest studios', color: '--series-1', points: readings.map(r => ({ x: r.x, y: r.base, n: 1 })) }], { fmt: fmtNum });
   })();
 
-  const timing = READINGS ? 'Each reading, about every three hours (UTC); daily averages replace these once a week of full days is available.'
+  const timing = READINGS ? 'Every reading is shown, about one every three hours (UTC).'
     : 'Daily average; a day is shown once 6 of its 8 three-hourly readings are in.';
   document.getElementById('streams-what').textContent = 'Number of people watching slot streams at the same time. Kick category: Slots & Casino; ' +
     'Twitch categories: Slots and Virtual Casino. Kick streams mainly feature crypto casinos; Twitch permits licensed casinos only. ' + timing;
