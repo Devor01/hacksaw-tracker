@@ -94,11 +94,22 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 
 ## State and decisions (15 Dec 2026)
 
-- **Design.** The page uses the dark design ("design 2", picked 14 Dec 2026) with:
-  - a section menu that stays at the top
-  - a "This week" line computed from the data
-  - 12 tiles (since 15 Dec 2026): Hacksaw first, then all of Stake's slots, revenue, then streams, web rank, Bitcoin
-  The palette passes the dataviz checks on the card colour #121821.
+- **Design.** The page uses the dark design ("design 2", picked 14 Dec 2026). The palette passes the dataviz checks
+  on the card colour #121821.
+- **Layout (rebuilt 16 Dec 2026 from a preview the user approved).** The user found the page hard to read. Now:
+  - Sections: Summary, Hacksaw, Market share, Market size, Games, Reports, Sources. Plain names, never questions
+    ("Is Hacksaw growing?" was rejected).
+  - Summary: a "Latest" line with figures only, and 6 tiles: Hacksaw spins and amount wagered a day at Stake,
+    Hacksaw % of Stake slot spins, Hacksaw % of Spindex plays, all Stake slot spins a day, revenue.
+  - One chart per idea in view; everything else (per-studio and per-game tiles, latest bar charts, OpenRGS, stream
+    languages, slots' share of Kick, Bitcoin, events, raw data) in "Show …" fold-outs. Fold-outs start open and
+    close after drawing, so their charts get full width.
+  - Stake shares: one chart with buttons, Spins / Amount wagered and Including / Excluding Stake Engine.
+  - Streaming market share shows both Kick and Twitch as percentages.
+  - Web ranks removed (the user found them uninformative); the collector still runs.
+  - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
+    isn't (source, coverage, limits) in plain, professional language for outside readers. Titles say whose data it
+    is ("Hacksaw games at Stake: …", "All slots at Stake: …"); "percentage" in chart titles, not "share".
 - **Most played games over time** uses colour option B (picked 14 Dec 2026). The colours come from replaying every
   daily reading, so a colour follows the game, never its rank:
   - Every game keeps its own colour and line style.
@@ -111,18 +122,16 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
   and health, and wants Claude to suggest what serves that, not only build what was asked. Share can fall while
   Hacksaw still grows, so the page also shows the real numbers behind the shares:
-  - Market share: "Plays, not just shares", each provider's 30-day plays in real numbers (not % change, the user
-    asked 15 Dec), Stake Engine studios included, and one tile each.
-  - A Stake section: spins and money a day for all slots, outside Engine, Engine, Pragmatic, Hacksaw and Nolimit,
-    then the share card. A "Hacksaw at Stake, month by month" card was removed the same day: the user didn't
-    understand it.
-- **"Is Hacksaw healthy at Stake? Three questions"** (15 Dec 2026), first in the Stake section: spins a day (are
-  players still there), money bet a day (the revenue base) and what the house kept, as a 30-day average (noisy, luck).
+  - Hacksaw section: each studio's 30-day Spindex plays in real numbers (not % change, the user asked 15 Dec),
+    Stake Engine studios included.
+  - A "Hacksaw at Stake, month by month" card was removed on 15 Dec: the user didn't understand it.
+- **Hacksaw at Stake in three charts** (15 Dec 2026, now the Hacksaw section): spins a day (are players still there),
+  amount wagered a day (the revenue base) and casino win, as a 30-day average (noisy, luck).
   The user's view: revenue follows money bet over time; spins show long-term engagement. No warning lights and no
   "should have kept" estimate: 75 days put the house's usual cut anywhere from 1% to 5%, and the user found it unclear.
 - **Stake Engine counts in every share view** (15 Dec 2026): the user sees Engine as the major disrupting force. It is
-  one bar, line or tile in Spindex's shares and in Stake's shares of money and of spins; the overview tile and "This
-  week" use Hacksaw's share of all Stake slot money. Keep the charts that leave Engine out as well.
+  one bar, line or tile in Spindex's shares and in Stake's shares of money and of spins; the overview tile and the "Latest"
+  line use Hacksaw's percentage of all Stake slot spins. Keep the charts that leave Engine out as well.
   - Market growth starts with the whole market: Stake's spins and money a day, and Spindex's top 20 added up.
   - The reports table has a "Stake (spins)" column: Hacksaw's spins a day at Stake against the quarter before. The
     first value comes with Q1 2027.
