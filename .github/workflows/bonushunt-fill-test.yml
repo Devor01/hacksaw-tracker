@@ -1,0 +1,45 @@
+name: bonushunt fill test
+
+# A short test, not part of the tracker: how many hours after a UTC day ends Bonushunt holds its final figures.
+# Reads once every 30 minutes until 21 Dec 2026 06:00 UTC, then does nothing. Results go to the branch
+# bonushunt-fill-test (fill.csv and summary.md), so the main branch and the site are untouched.
+# Delete this file and tools/bonushunt_fill_test.py once the result is in.
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bonushunt-fill-test
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop after the test window
+        id: window
+        run: |
+          if [ "$(date -u +%s)" -gt "$(date -u -d '2026-12-21T06:00:00Z' +%s)" ]; then echo "over=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.over != '1'
+
+      - name: Read Bonushunt and save
+        if: steps.window.outputs.over != '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin bonushunt-fill-test
+          git worktree add results origin/bonushunt-fill-test
+          cd results && git checkout -B bonushunt-fill-test origin/bonushunt-fill-test && cd ..
+          python3 tools/bonushunt_fill_test.py results
+          cd results
+          git add fill.csv summary.md
+          git commit -q -m "fill test reading $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git push origin bonushunt-fill-test && break; git pull --rebase origin bonushunt-fill-test; done
