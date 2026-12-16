@@ -262,9 +262,9 @@
       <div class="empty" hidden>No Bonushunt data yet.</div>
     </section>
     <section class="card wide">
-      <h3>Plays in the last 30 days at <span class="ncas">nine</span> crypto casinos: 20 largest studios combined</h3>
-      <p class="what">Source: Spindex. Changes can also reflect changes in Spindex's coverage, such as casinos being added.</p>
-      <div class="chart"><canvas id="c-market-plays" role="img" aria-label="Plays in the last 30 days, 20 largest studios combined"></canvas></div>
+      <h3>Plays in the last 30 days at <span class="ncas">nine</span> crypto casinos: largest studios combined</h3>
+      <p class="what">Source: Spindex. Two totals: the 100 largest studios, read in full every day since 14 December 2026, and the 20 largest, read every day since 12 December 2026. Changes can also reflect changes in Spindex's coverage, such as casinos being added.</p>
+      <div class="chart"><canvas id="c-market-plays" role="img" aria-label="Plays in the last 30 days, 100 and 20 largest studios combined"></canvas></div>
       <div class="empty" hidden>No Spindex reading yet.</div>
     </section>
     <section class="card wide">
@@ -1567,7 +1567,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       { name: 'Excluding Stake Engine', color: '--series-2', points: bhAvgLine(exEngine(m)) }];
     lineChart('c-stake-spins', pair('bets'), { fmt: fmtNum, legend: true });
     lineChart('c-stake-money', pair('wagered_usd'), { fmt: fmtMoney, tick: tickUsd, legend: true });
-    lineChart('c-market-plays', [{ name: '20 largest studios', color: '--series-1', points: readings.map(r => ({ x: r.x, y: r.base, n: 1 })) }], { fmt: fmtNum });
+    // The 100 largest only on days when (nearly) all five provider pages were read, so a partial reading can't look like a drop.
+    const all100 = readings.filter(r => Object.keys(r.row).length >= 90).map(r => ({ x: r.x, y: Object.values(r.row).reduce((a, v) => a + v, 0), n: 1 }));
+    lineChart('c-market-plays', [{ name: '100 largest studios', color: '--series-2', points: all100 },
+      { name: '20 largest studios', color: '--series-1', points: readings.map(r => ({ x: r.x, y: r.base, n: 1 })) }], { fmt: fmtNum });
   })();
 
   const timing = READINGS ? 'Each reading, about every three hours (UTC); daily averages replace these once a week of full days is available.'
