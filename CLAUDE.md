@@ -107,6 +107,12 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Stake shares: one chart with buttons, Spins / Amount wagered and Including / Excluding Stake Engine.
   - Streaming market share shows both Kick and Twitch as percentages.
   - Web ranks removed (the user found them uninformative); the collector still runs.
+  - Spindex's Stake Engine figures carry a yellow warning and a "Why" fold-out (16 Dec 2026), worked out from the data
+    at each build: Spindex plays per 100 of Stake's own spins, over the same 30 days. On 14 Dec: Hacksaw 2.9,
+    Pragmatic 1.4, Nolimit 3.5, Stake Engine 0.10. Known cause: Spindex lists at most 100 providers; it doesn't fully
+    explain the gap.
+  - Numbered event markers explain themselves on hover or tap; a key line under the tiles says what markers and
+    quarter lines are (the user couldn't tell).
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
     isn't (source, coverage, limits) in plain, professional language for outside readers. Titles say whose data it
     is ("Hacksaw games at Stake: …", "All slots at Stake: …"); "percentage" in chart titles, not "share".

@@ -28,7 +28,7 @@
   h2 { font-size: 26px; line-height: 1.2; margin: 56px 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-weight: 700; scroll-margin-top: 64px; }
   .lead { color: var(--text-secondary); font-size: 15px; margin: -4px 0 16px; max-width: 86ch; }
   .card h3.sub-h { margin-top: 32px; }
-  .fold { margin-top: 18px; }
+  .fold { margin-top: 18px; min-width: 0; overflow: hidden; }
   .fold > summary { color: var(--series-1); font-weight: 600; padding: 4px 0; }
   .fold .caption { margin: 0 0 14px; max-width: 86ch; }
   .fold > h4 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 22px 0 12px; }
@@ -36,6 +36,14 @@
   .toggles [role=group] { display: flex; gap: 6px; }
   .toggles button { font: inherit; font-size: 14px; color: var(--text-secondary); background: transparent; border: 1px solid var(--border); border-radius: 7px; padding: 6px 14px; cursor: pointer; }
   .toggles button[aria-pressed=true] { color: var(--text-primary); background: #1b2738; border-color: #2f4a6e; }
+  .warn { border: 1px solid rgba(210, 142, 5, 0.45); border-left: 4px solid var(--series-4); background: rgba(210, 142, 5, 0.08); border-radius: 6px; padding: 10px 14px; font-size: 14px; margin: 0 0 4px; max-width: 100ch; }
+  .warn b { color: #f0b429; }
+  .engine-why { margin: 8px 0 18px; }
+  .engine-why table { max-width: 760px; margin: 4px 0 12px; }
+  .engine-why p { color: var(--text-secondary); font-size: 14px; margin: 0 0 10px; max-width: 100ch; }
+  .key { color: var(--text-secondary); font-size: 13.5px; margin: 14px 0 0; max-width: 110ch; }
+  .tt-ev { max-width: 320px; white-space: normal; line-height: 1.45; }
+  .tt-ev + .tt-ev { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
   .src { margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: 14.5px; max-width: 100ch; }
   .src li { margin-bottom: 8px; } .src b { color: var(--text-primary); }
   .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
@@ -148,6 +156,7 @@
   <p class="summary" id="summary" hidden></p>
 
   <div class="tiles" id="tiles"></div>
+  <p class="key">On the charts, a numbered marker is an event, such as a regulation change or a Hacksaw report: hover over or tap the number for details. All events are listed under Sources. A dashed line with a quarter name (for example Q4 2026) marks the start of that quarter.</p>
 
   <h2 id="hacksaw">Hacksaw</h2>
   <p class="lead">Every figure in this section is for Hacksaw games only.</p>
@@ -169,7 +178,9 @@
     </section>
     <section class="card wide" id="plays-card">
       <h3>Hacksaw and competitors: plays in the last 30 days at <span class="ncas">nine</span> crypto casinos</h3>
-      <p class="what">Source: Spindex, which records bets from the public bet feeds of crypto casinos. It captures a sample of bets rather than all of them, and captures some studios more completely than others. It captures only a small part of Stake Engine play, so the Stake Engine line is far below its actual size. A play is one bet of any size.</p>
+      <p class="what">Source: Spindex, which records bets from the public bet feeds of crypto casinos. It captures a sample of bets rather than all of them, and captures some studios more completely than others. A play is one bet of any size.</p>
+      <div class="warn"><b>Stake Engine figures from Spindex are not reliable.</b> <span class="engine-warn">Spindex records far less of Stake Engine play than of other studios' play, so the Stake Engine line is far below its real size.</span> Do not compare it with the other lines. For Stake Engine, use Stake's own figures in "Percentage of Stake's slot activity, by studio".</div>
+      <details class="fold engine-why" open><summary>Why: Spindex checked against Stake's own counts</summary><div class="engine-why-body"></div></details>
       <div class="chart"><canvas id="c-plays" role="img" aria-label="Plays in the last 30 days: Hacksaw, competitors and Stake Engine studios"></canvas></div>
       <div class="empty" hidden>This chart starts with the second Spindex reading.</div>
       <details class="fold" open><summary>Show one chart per studio</summary>
@@ -203,7 +214,9 @@
     </section>
     <section class="card wide" id="share-card">
       <h3>Percentage of plays at <span class="ncas">nine</span> crypto casinos, by studio</h3>
-      <p class="what">Source: Spindex. Each studio's plays over the last 30 days as a percentage of the combined plays of the 20 largest studios, at each daily reading. Licensed casinos are not covered. Stake Engine studios are combined into one line; Spindex captures only a small part of their play.</p>
+      <p class="what">Source: Spindex. Each studio's plays over the last 30 days as a percentage of the combined plays of the 20 largest studios, at each daily reading. Licensed casinos are not covered. Stake Engine studios are combined into one line.</p>
+      <div class="warn"><b>Stake Engine figures from Spindex are not reliable.</b> <span class="engine-warn">Spindex records far less of Stake Engine play than of other studios' play, so the Stake Engine line is far below its real size.</span> Do not compare it with the other lines. For Stake Engine, use Stake's own figures in "Percentage of Stake's slot activity, by studio".</div>
+      <details class="fold engine-why" open><summary>Why: Spindex checked against Stake's own counts</summary><div class="engine-why-body"></div></details>
       <div class="chart"><canvas id="c-share" role="img" aria-label="Percentage of crypto-casino slot plays by studio over time"></canvas></div>
       <details class="fold" open><summary>Show the latest reading for every studio</summary>
         <div class="chart"><canvas id="c-league" role="img" aria-label="Each studio's percentage of crypto-casino slot plays, latest reading"></canvas></div>
@@ -616,6 +629,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   function externalTip({ chart, tooltip }) {
     const dps = tooltip.dataPoints || [];
     const o = chart.$tt;
+    if (chart.$onBadge) return; // an event marker's explanation is showing
     if (!o || tooltip.opacity === 0 || !dps.length) { tip.style.opacity = 0; return; }
     const val = dp => (o.val ? o.val(dp) : o.fmt(o.horizontal ? dp.parsed.x : dp.parsed.y));
     const color = dp => { const c = dp.dataset.backgroundColor; return Array.isArray(c) ? c[dp.dataIndex] : dp.dataset.borderColor; };
@@ -703,7 +717,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       ctx.restore();
     },
     afterDatasetsDraw(chart) {
-      const marks = eventMarks(chart), a = chart.chartArea, ctx = chart.ctx, groups = [];
+      const marks = eventMarks(chart), a = chart.chartArea, ctx = chart.ctx, groups = [], badges = chart.$evBadges = [];
       for (const m of marks) {
         const g = groups[groups.length - 1];
         if (g && m.px - g.last < 26) { g.ns.push(m.n); g.last = m.px; } else groups.push({ first: m.px, last: m.px, ns: [m.n] });
@@ -715,12 +729,32 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         const label = ns.length === 1 ? String(ns[0]) : run ? ns[0] + '–' + ns[ns.length - 1] : ns.join(', ');
         const w = Math.max(20, ctx.measureText(label).width + 12), h = 18;
         const cx = Math.min(Math.max((g.first + g.last) / 2, a.left + w / 2), a.right - w / 2), cy = a.top - 15;
+        badges.push({ x0: cx - w / 2 - 3, x1: cx + w / 2 + 3, y0: cy - h / 2 - 3, y1: cy + h / 2 + 3, ns });
         pill(ctx, cx - w / 2, cy - h / 2, w, h);
         ctx.fillStyle = css('--surface-1'); ctx.fill();
         ctx.lineWidth = 1; ctx.strokeStyle = css('--axis'); ctx.stroke();
         ctx.fillStyle = css('--text-secondary'); ctx.fillText(label, cx, cy + 0.5);
       }
       ctx.restore();
+    },
+    afterEvent(chart, args) {
+      const e = args.event, hit = e.type === 'mouseout' ? null : (chart.$evBadges || []).find(b => e.x >= b.x0 && e.x <= b.x1 && e.y >= b.y0 && e.y <= b.y1);
+      if (!hit) {
+        if (chart.$onBadge) { chart.$onBadge = false; tip.style.opacity = 0; chart.canvas.style.cursor = ''; }
+        return;
+      }
+      chart.$onBadge = true;
+      chart.canvas.style.cursor = 'help';
+      tip.innerHTML = hit.ns.map(n => {
+        const ev = EVENTS[EVENTS.length - n];
+        return `<div class="tt-ev"><div class="tt-title">${n}. ${esc(fmtDay(ts(ev.date)))}</div><div>${esc(ev.event)}</div>` +
+          `<div class="tt-more">${esc(ev.region)} · ${esc(ev.channel)}</div></div>`;
+      }).join('');
+      const r = chart.canvas.getBoundingClientRect(), w = tip.offsetWidth, right = window.scrollX + document.documentElement.clientWidth - 8;
+      const x = r.left + window.scrollX + (hit.x0 + hit.x1) / 2;
+      tip.style.left = Math.max(window.scrollX + 8, Math.min(x - w / 2, right - w)) + 'px';
+      tip.style.top = (r.top + window.scrollY + hit.y1 + 8) + 'px';
+      tip.style.opacity = 1;
     }
   };
 
@@ -1147,6 +1181,39 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       'Spindex\'s coverage.' + (!cas.length ? '' : new Set(cas.map(p => p.y)).size === 1
         ? ` Spindex has covered ${fmtInt(cas[0].y)} casinos at every reading since ${fmtDay(cas[0].x)}.`
         : ' The number of casinos Spindex covers has changed; the notes under the Reports table give the dates.');
+  })();
+
+  // How much of Stake's own spin count Spindex records, per studio, over the 30 days to the newest day both have.
+  (function engineCheck() {
+    const boxes = document.querySelectorAll('.engine-why');
+    const stake = bhMap('All slots', 'bets'), bhLast = Math.max(-Infinity, ...stake.keys());
+    const r = readings.filter(q => q.engine != null && q.x <= bhLast + DAY).pop();
+    if (!r) { boxes.forEach(b => { b.hidden = true; }); return; }
+    const end = Math.min(r.x - DAY, bhLast);
+    const sum30 = n => { const m = bhMap(n, 'bets'); let t = 0; for (let i = 0; i < 30; i++) { const v = m.get(end - i * DAY); if (v == null) return null; t += v; } return t; };
+    const rows = [['Hacksaw', r.own, 'Hacksaw Gaming'], ['Pragmatic Play', plays('Pragmatic Play')(r), 'Pragmatic Play'],
+      ['Nolimit City', plays('Nolimit City')(r), 'Nolimit City'], ['Stake Engine studios', r.engine, 'Stake Engine']]
+      .map(([name, sp, bh]) => ({ name, sp, st: sum30(bh) })).filter(x => x.sp != null && x.st).map(x => Object.assign(x, { rate: 100 * x.sp / x.st }));
+    const eng = rows.find(x => x.name === 'Stake Engine studios'), others = rows.filter(x => x !== eng);
+    if (!eng || !others.length) { boxes.forEach(b => { b.hidden = true; }); return; }
+    const lo = Math.min(...others.map(x => x.rate)), hi = Math.max(...others.map(x => x.rate)), times = Math.round(lo / eng.rate);
+    const f = v => v.toFixed(v < 1 ? 2 : 1);
+    document.querySelectorAll('.engine-warn').forEach(el => {
+      el.textContent = `For every 100 spins Stake itself counts, Spindex records about ${f(lo)} to ${f(hi)} plays for Hacksaw, Pragmatic Play and Nolimit City, ` +
+        `but only ${f(eng.rate)} for Stake Engine studios, at least ${times} times less. The Stake Engine line is therefore far below its real size.`;
+    });
+    const html = `<p>Stake publishes its own spin count for every studio (collected via Bonushunt), so Spindex can be checked against it. ` +
+      `The table compares the two over the 30 days to ${fmtDay(end)}. Spindex's figure covers all ${casWord} casinos it reads, Stake included, ` +
+      `so it would be above Stake's count if it recorded every bet.</p>` +
+      `<div class="scroll-x"><table><thead><tr><th>Studio</th><th class="num">Spindex: plays, ${casWord} casinos</th><th class="num">Stake: its own spin count</th><th class="num">Spindex plays per 100 Stake spins</th></tr></thead><tbody>` +
+      rows.map(x => `<tr><td>${esc(x.name)}</td><td class="num">${fmtNum(x.sp)}</td><td class="num">${fmtNum(x.st)}</td><td class="num">${f(x.rate)}</td></tr>`).join('') +
+      `</tbody></table></div>` +
+      `<p>Spindex records only a sample of bets for every studio, but for Hacksaw, Pragmatic Play and Nolimit City the sample is of a similar size ` +
+      `(${f(lo)} to ${f(hi)} per 100), so those lines can be compared with each other. For Stake Engine studios it is ${f(eng.rate)} per 100: ` +
+      `the Stake Engine line understates its real size by a factor of roughly ${times} or more relative to the other lines, and its percentage of plays is understated in the same way.</p>` +
+      `<p>One known cause: Spindex lists at most its 100 largest providers, and Stake Engine consists of about 1,900 small studios, most of which fall outside that list. ` +
+      `This does not fully explain a gap this large, and Spindex does not publish how it samples. Stake's own figures count every spin and are the reliable source for Stake Engine.</p>`;
+    document.querySelectorAll('.engine-why-body').forEach(el => { el.innerHTML = html; });
   })();
 
   // Stake, from Bonushunt: shares of the money bet, each point the sum of the 7 days to that date.
@@ -1713,7 +1780,11 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   }).join('');
 
   // Fold-outs start open so their charts are drawn at full width, then close.
-  document.querySelectorAll('details.fold').forEach(d => { d.open = false; });
+  // A chart in a closed fold-out misses window resizes, so it is fitted again when opened.
+  document.querySelectorAll('details.fold').forEach(d => {
+    d.open = false;
+    d.addEventListener('toggle', () => { if (d.open) d.querySelectorAll('canvas').forEach(c => { const ch = Chart.getChart(c); if (ch) ch.resize(); }); });
+  });
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => location.reload());
 })();
