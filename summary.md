@@ -1,6 +1,6 @@
 # Bonushunt fill-in test
 
-Updated 2026-12-17 15:43 UTC. 620 rows. A day ends at 00:00 UTC the next day.
+Updated 2026-12-17 16:46 UTC. 640 rows. A day ends at 00:00 UTC the next day.
 
 Percent of the final figure held at each point after the day's end (the latest reading before that hour).
 'Exact from' is the hour from which every reading equalled the final figure in spins, amount wagered and casino
@@ -8,3 +8,5 @@ win. Days count once they have been over for at least 40 hours, if the first rea
 
 | Day | Series | 1 h | 2 h | 3 h | 4 h | 6 h | 8 h | 10 h | 12 h | 15 h | 18 h | 24 h | 30 h | 36 h | Exact from |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-15 | All slots | – | – | – | – | – | – | – | – | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 12.3 h (already at first reading) |
+| 2026-12-15 | Hacksaw Gaming | – | – | – | – | – | – | – | – | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 12.3 h (already at first reading) |
