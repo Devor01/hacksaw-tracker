@@ -124,10 +124,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   daily reading, so a colour follows the game, never its rank:
   - Every game keeps its own colour and line style.
   - New releases are blue for their first 30 days, then get their own look for good.
-  - A game outside the top 30 turns grey on its 7th day out and leaves the chart on its 30th.
+  - A game outside the top 20 (cut from 30 on 18 Dec 2026) turns grey on its 7th day out and leaves the chart on its 30th.
   - Freed looks are reused oldest first. A game that comes back gets its old look if it's still free.
-  - Names on the right: the 10 most played (asked 15 Dec 2026), the new releases and the games that left the top 30.
-  - Wording: a game "left the top 30" on a date; an early-access game is "due" on its release date. "Out" meant both
+  - Names on the right: the 10 most played (asked 15 Dec 2026), the new releases and the games that left the top 20. Lines start at a game's first reading and the scale
+    reaches down to 1/100 of the 20th game, so a newcomer's climb shows.
+  - Wording: a game "left the top 20" on a date; an early-access game is "due" on its release date. "Out" meant both
     and confused the user.
 - **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
   and health, and wants Claude to suggest what serves that, not only build what was asked. Share can fall while

@@ -310,10 +310,10 @@
     </section>
     <section class="card wide" id="topgame-tiles-card">
       <h3>Top 30 games over time</h3>
-      <p class="what">Plays over the last 30 days for Hacksaw's 30 most played games, at each daily reading (Spindex). Logarithmic scale, so the same percentage change looks the same for a large and a small game. New releases are blue; games out of the top 30 for seven days or more are grey.</p>
-      <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="Plays in the last 30 days of Hacksaw's top 30 games over time"></canvas></div>
+      <p class="what">Plays over the last 30 days for Hacksaw's 20 most played games, at each daily reading (Spindex). Each line starts at the game's first reading, so a game that has just entered the top 20 shows how it got there. Logarithmic scale, so the same percentage change looks the same for a large and a small game. New releases are blue; games out of the top 20 for seven days or more are grey.</p>
+      <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="Plays in the last 30 days of Hacksaw's top 20 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
-      <details class="fold" open id="topgame-card"><summary>Show the latest top 30 as a ranked list</summary>
+      <details class="fold" open id="topgame-card"><summary>Show the latest top 20 as a ranked list</summary>
         <div class="chart"><canvas id="c-topgames" role="img" aria-label="Plays in the last 30 days of Hacksaw's most played games"></canvas></div>
         <div class="empty" hidden>No game readings yet.</div>
       </details>
@@ -387,6 +387,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const F_LABEL = '600 13px ' + FONT, F_VALUE = '13px ' + FONT, F_QUARTER = '600 11.5px ' + FONT;
   const DAY = 86400000, HOUR = 3600000;
+  const TOP_N = 20; // Hacksaw games in the top-games charts (cut from 30 on 18 Dec 2026)
   const FULL_DAY = 6; // Kick and Twitch are read every 3 hours; a day counts once 6 of its 8 readings are in
   const ts = d => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z');
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1375,19 +1376,19 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(rankX)}, ${rows.length} games, newest at the top. ${note}</p>`);
     } else showEmpty(newCanvas.parentElement);
 
-    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, 30);
+    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, TOP_N);
     if (newest.length) {
       topCanvas.parentElement.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
     }
     barChart(topCanvas, top.map(g => ({ name: g.name, color: css(isNew.has(g.key) ? '--series-1' : '--neutral'), v: at(g, lastX), extra: changeText(g, lastX) })),
       { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(lastX) });
 
-    // The whole top 30 in one chart, plus games that dropped out in the last 30 days. Logarithmic scale: holding its
+    // The whole top 20 (TOP_N) in one chart, plus games that dropped out in the last 30 days. Logarithmic scale: holding its
     // ground is a flat line whatever the size. Colours follow the game, never its rank, and come from replaying every
     // daily reading in order (option B, picked on 14 Dec 2026):
-    // - a game gets a colour when it enters the top 30 and keeps it while it's in; a new release gets a blue for its
+    // - a game gets a colour when it enters the top 20 and keeps it while it's in; a new release gets a blue for its
     //   first 30 days, then a colour of its own for good;
-    // - outside the top 30 it keeps its colour for 7 days, so a game wobbling around 30th doesn't flicker; then it
+    // - outside the top 20 it keeps its colour for 7 days, so a game wobbling around 20th doesn't flicker; then it
     //   turns grey, and after 30 days outside it leaves the chart (its numbers stay saved);
     // - a colour given up goes to the next game that needs one, the one given up longest ago first, and a game that
     //   comes back gets its old colour if that's still free.
@@ -1405,7 +1406,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const take = s => { const i = free.indexOf(s.prev); s.look = (i >= 0 ? free.splice(i, 1)[0] : free.shift()) ?? null; s.prev = s.look; };
       const giveUp = s => { if (s.look != null) free.push(s.look); if (s.blue != null) freeBlue.push(s.blue); s.look = s.blue = null; };
       for (const x of pasteDates) {
-        const fresh = new Set(newestAt(x).keys), top = rankAt(x).slice(0, 30), inTop = new Set(top.map(g => g.key));
+        const fresh = new Set(newestAt(x).keys), top = rankAt(x).slice(0, TOP_N), inTop = new Set(top.map(g => g.key));
         for (const g of top) {
           let s = st.get(g.key);
           if (!s) st.set(g.key, s = { on: false, outSince: null, look: null, blue: null, prev: null });
@@ -1425,14 +1426,14 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         : { color: css('--neutral'), dash: [], w: 1.25, grey: true });
       const list = [...st].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s), r: nowRank.get(key) || Infinity }))
         .sort((a, b) => (a.sty.grey ? 1 : 0) - (b.sty.grey ? 1 : 0) || a.r - b.r);
-      const outside = list.filter(e => e.r > 30).length;
+      const outside = list.filter(e => e.r > TOP_N).length;
       // One point per daily reading from the game's first to its last; a reading it is missing from breaks the line.
       const line = g => pasteDates.filter(x => x >= g.pts[0].x && x <= g.pts[g.pts.length - 1].x)
         .map(x => { const v = at(g, x); return { x, y: v > 0 ? v : null }; });
-      // The scale reaches down to a tenth of the 30th game's plays: a new game's first days sit below the chart and its
-      // line comes in from the bottom, instead of squashing the top 30 into the upper half.
+      // The scale reaches down to a hundredth of the 20th game's plays, so a new game's climb from its first readings
+      // shows (asked 18 Dec 2026); only a release's very first day or two can sit below it.
       const vals = list.flatMap(e => e.g.pts.map(p => p.y)).filter(v => v > 0);
-      const nowTop = rankAt(lastX), floor = nowTop.length ? at(nowTop[Math.min(29, nowTop.length - 1)], lastX) / 10 : 0;
+      const nowTop = rankAt(lastX), floor = nowTop.length ? at(nowTop[Math.min(TOP_N - 1, nowTop.length - 1)], lastX) / 100 : 0;
       const lo = Math.max(Math.min(...vals) / 1.15, floor), hi = Math.max(...vals) * 1.15;
       const steps = m => { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of m) { const s = k * 10 ** e; if (s >= lo && s <= hi) out.push(s); } return out; };
       const yTicks = steps([1, 2, 5]).length >= 4 ? steps([1, 2, 5]) : steps([1, 1.5, 2, 3, 5, 7]);
@@ -1475,10 +1476,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       };
       box.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:linear-gradient(90deg,${BLUES.join(',')})"></i>${dated ? 'Blue: new releases, their first 30 days (a different blue or dash for each)' : 'Blue: the 12 newest releases'}</span>` +
         `<span><i style="background:linear-gradient(90deg,${HUES.slice(0, 4).join(',')})"></i>Other colours: older games, each with its own colour and line</span>` +
-        `<span><i style="background:${css('--neutral')}"></i>Grey: left the top 30 a week or more ago (off the chart after 30 days)</span></div>`);
-      // Names at the line ends for the 10 most played, the new releases and the games that left the top 30, pushed
+        `<span><i style="background:${css('--neutral')}"></i>Grey: left the top 20 a week or more ago (off the chart after 30 days)</span></div>`);
+      // Names at the line ends for the 10 most played, the new releases and the games that left the top 20, pushed
       // apart so they don't overlap. Every game is named in the list under the chart and on hover. Narrow screen: list only.
-      const tagged = list.map(e => e.r <= 10 || !!e.sty.fresh || e.r > 30), roomy = box.clientWidth >= 620 && tagged.some(Boolean);
+      const tagged = list.map(e => e.r <= 10 || !!e.sty.fresh || e.r > TOP_N), roomy = box.clientWidth >= 620 && tagged.some(Boolean);
       const endLabels = {
         id: 'endLabels',
         afterDatasetsDraw(chart) {
@@ -1525,17 +1526,17 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       chart.$tt = { fmt: fmtNum, title: dp => fmtDay(dp.parsed.x), more: dp => {
         const e = list[dp.datasetIndex], r = nowRank.get(e.g.key), w = whenText(e.g.key, lastX);
         return [r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
-          e.r > 30 ? `left the top 30 on ${fmtShort(e.s.outSince)}` : '',
+          e.r > TOP_N ? `left the top 20 on ${fmtShort(e.s.outSince)}` : '',
           w ? whenLong(w) : ''].filter(Boolean).join(' · ');
       } };
-      // The list under the chart: place, line, name, and 30-day plays or, for a game outside the top 30, since when.
+      // The list under the chart: place, line, name, and 30-day plays or, for a game outside the top 20, since when.
       const swatch = sty => `<svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="${sty.color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${sty.dash.join(' ')}"/></svg>`;
-      const status = e => (e.r <= 30 ? fmtNum(at(e.g, lastX)) : `${isFinite(e.r) ? '#' + e.r : 'below 60'} · left top 30 ${fmtShort(e.s.outSince)}`);
+      const status = e => (e.r <= TOP_N ? fmtNum(at(e.g, lastX)) : `${isFinite(e.r) ? '#' + e.r : 'below 60'} · left top 20 ${fmtShort(e.s.outSince)}`);
       box.insertAdjacentHTML('afterend', `<div class="gamekey" id="topgames-key">${list.map((e, i) =>
-        `<div data-i="${i}"><span class="r">${e.r <= 30 ? e.r : ''}</span>${swatch(e.sty)}<span class="n">${esc(e.g.name)}</span>` +
+        `<div data-i="${i}"><span class="r">${e.r <= TOP_N ? e.r : ''}</span>${swatch(e.sty)}<span class="n">${esc(e.g.name)}</span>` +
         `${e.sty.fresh ? '<span class="tag">NEW</span>' : ''}<span class="v">${status(e)}</span></div>`).join('')}</div>` +
         `<p class="caption">${list.length} games: the ${list.length - outside} most played on ${fmtDay(lastX)}` +
-        (outside ? `, and ${outside} that ${outside > 1 ? 'have' : 'has'} dropped out of the top 30 in the last 30 days.` : '.') + '</p>');
+        (outside ? `, and ${outside} that ${outside > 1 ? 'have' : 'has'} dropped out of the top 20 in the last 30 days.` : '.') + '</p>');
       keyRows = [...document.querySelectorAll('#topgames-key > div')];
       keyRows.forEach((el, i) => {
         el.addEventListener('mouseenter', () => pick(chart, i));
