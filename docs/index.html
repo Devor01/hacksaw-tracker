@@ -313,11 +313,11 @@
       <p class="what">Plays over the last 30 days for Hacksaw's 20 most played games, at each daily reading (Spindex). Each line starts at the game's first reading, so a game that has just entered the top 20 shows how it got there. Logarithmic scale, so the same percentage change looks the same for a large and a small game. New releases are blue; games out of the top 20 for seven days or more are grey.</p>
       <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="Plays in the last 30 days of Hacksaw's top 20 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
-      <details class="fold" open id="topgame-card"><summary>Show the latest top 20 as a ranked list</summary>
+      <details class="fold" open id="topgame-card"><summary>Show the latest top 50 as a ranked list</summary>
         <div class="chart"><canvas id="c-topgames" role="img" aria-label="Plays in the last 30 days of Hacksaw's most played games"></canvas></div>
         <div class="empty" hidden>No game readings yet.</div>
       </details>
-      <details class="fold" open><summary>Show one chart per game (30)</summary>
+      <details class="fold" open><summary>Show one chart per game (top 50)</summary>
         <div class="minis four" id="topgame-tiles"></div>
         <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
       </details>
@@ -387,6 +387,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const F_LABEL = '600 13px ' + FONT, F_VALUE = '13px ' + FONT, F_QUARTER = '600 11.5px ' + FONT;
   const DAY = 86400000, HOUR = 3600000;
+  const LIST_N = 50; // games in the ranked list and the one-chart-per-game fold under it (asked 18 Dec 2026)
   const TOP_N = 20; // Hacksaw games in the top-games charts (cut from 30 on 18 Dec 2026)
   const FULL_DAY = 6; // Kick and Twitch are read every 3 hours; a day counts once 6 of its 8 readings are in
   const ts = d => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z');
@@ -1376,7 +1377,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">Reading of ${fmtDay(rankX)}, ${rows.length} games, newest at the top. ${note}</p>`);
     } else showEmpty(newCanvas.parentElement);
 
-    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, TOP_N);
+    const top = games.filter(g => at(g, lastX) != null).sort((a, b) => at(b, lastX) - at(a, lastX)).slice(0, LIST_N);
     if (newest.length) {
       topCanvas.parentElement.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
     }

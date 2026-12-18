@@ -128,6 +128,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Freed looks are reused oldest first. A game that comes back gets its old look if it's still free.
   - Names on the right: the 10 most played (asked 15 Dec 2026), the new releases and the games that left the top 20. Lines start at a game's first reading and the scale
     reaches down to 1/100 of the 20th game, so a newcomer's climb shows.
+  - The ranked list and the one-chart-per-game fold under it show the top 50 (LIST_N, asked 18 Dec 2026).
   - Wording: a game "left the top 20" on a date; an early-access game is "due" on its release date. "Out" meant both
     and confused the user.
 - **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
