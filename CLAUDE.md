@@ -153,6 +153,10 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Stake money from Bonushunt** (from 1 Oct 2026): shares, spins and money are shown per single day
   (BH_WIN = 1; the owner wants exact, fresh figures, never smoothing they didn't ask for), with and without Engine studios.
   Casino win stays a 30-day average in the Hacksaw health card (approved with the three-layer card).
+- **Stake share chart (18 Dec 2026):** the 10 largest studios at Stake by spins, with all Engine studios as one (config
+  bonushunt.studios, 11 names, read 4 per request), plus 'Everyone else' (all slots minus every tracked studio). Each view
+  has a ranked list of the newest day under it; the per-studio fold-out has every tracked studio and everyone else.
+  Order and line styles: BH_STUDIOS in docs/index.html.
   The Stake Engine studios are also one line in the main share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.

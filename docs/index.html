@@ -198,15 +198,15 @@
   <div class="grid">
     <section class="card wide" id="stake-card">
       <h3>Percentage of Stake's slot activity, by studio</h3>
-      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point is one day (UTC). Stake Engine studios, about 1,900 small studios, release their games only on Stake.</p>
+      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point is one day (UTC). The studios shown are the 10 largest at Stake by spins, with all Stake Engine studios counted as one (about 1,900 small studios that release their games only on Stake). Everyone else is all other studios together. Dashed lines only tell studios with the same colour apart.</p>
       <div class="toggles" id="stake-toggles">
         <div role="group" aria-label="Measure"><button type="button" data-m="bets" aria-pressed="true">Spins</button><button type="button" data-m="wagered_usd" aria-pressed="false">Amount wagered</button></div>
         <div role="group" aria-label="Stake Engine"><button type="button" data-e="0" aria-pressed="true">Including Stake Engine</button><button type="button" data-e="1" aria-pressed="false">Excluding Stake Engine</button></div>
       </div>
-      <div data-view="bets-0"><div class="chart"><canvas id="c-ss-bets-0" role="img" aria-label="Percentage of spins on Stake's slots by studio"></canvas></div></div>
-      <div data-view="wagered_usd-0"><div class="chart"><canvas id="c-ss-wagered_usd-0" role="img" aria-label="Percentage of amount wagered on Stake's slots by studio"></canvas></div></div>
-      <div data-view="bets-1"><div class="chart"><canvas id="c-ss-bets-1" role="img" aria-label="Percentage of spins on Stake's slots by studio, excluding Stake Engine"></canvas></div></div>
-      <div data-view="wagered_usd-1"><div class="chart"><canvas id="c-ss-wagered_usd-1" role="img" aria-label="Percentage of amount wagered on Stake's slots by studio, excluding Stake Engine"></canvas></div></div>
+      <div data-view="bets-0"><div class="chart"><canvas id="c-ss-bets-0" role="img" aria-label="Percentage of spins on Stake's slots by studio"></canvas></div><div class="chart"><canvas id="c-ssr-bets-0" role="img" aria-label="Percentage of spins on Stake's slots on the newest day, by studio"></canvas></div></div>
+      <div data-view="wagered_usd-0"><div class="chart"><canvas id="c-ss-wagered_usd-0" role="img" aria-label="Percentage of amount wagered on Stake's slots by studio"></canvas></div><div class="chart"><canvas id="c-ssr-wagered_usd-0" role="img" aria-label="Percentage of amount wagered on Stake's slots on the newest day, by studio"></canvas></div></div>
+      <div data-view="bets-1"><div class="chart"><canvas id="c-ss-bets-1" role="img" aria-label="Percentage of spins on Stake's slots by studio, excluding Stake Engine"></canvas></div><div class="chart"><canvas id="c-ssr-bets-1" role="img" aria-label="Percentage of spins on Stake's slots on the newest day, by studio"></canvas></div></div>
+      <div data-view="wagered_usd-1"><div class="chart"><canvas id="c-ss-wagered_usd-1" role="img" aria-label="Percentage of amount wagered on Stake's slots by studio, excluding Stake Engine"></canvas></div><div class="chart"><canvas id="c-ssr-wagered_usd-1" role="img" aria-label="Percentage of amount wagered on Stake's slots on the newest day, by studio"></canvas></div></div>
       <p class="caption" id="stake-note"></p>
       <details class="fold" open id="stake-tiles-card"><summary>Show spins and amount wagered per day, one chart per studio</summary>
         <p class="caption" id="stake-tiles-what"></p>
@@ -590,8 +590,19 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const fmtMoney = v => (v < 0 ? '−$' : '$') + fmtNum(Math.abs(v));
   const bhAll = bhMap('All slots'), bhEngine = bhMap('Stake Engine');
   const bhDays = [...bhAll.keys()].sort((a, b) => a - b).filter(x => bhWeek(bhAll, x) != null);
+  // The studios tracked from Bonushunt, in the order of the Stake share chart, with their line style. 'Everyone else' is
+  // all slots minus every tracked studio (a studio without a row on a day counts as 0 that day).
+  const BH_STUDIOS = [
+    ['Stake Engine', '--series-6', [], 'Stake Engine studios'], ['Pragmatic Play', '--series-3', []], ['Hacksaw Gaming', '--series-1', []],
+    ['Nolimit City', '--series-4', []], ['PG Soft', '--series-2', []], ['Games Global', '--series-5', []], ['Endorphina', '--series-7', []],
+    ['EGT', '--series-8', []], ['Penguin King', '--series-2', [6, 4]], ['BGaming', '--series-5', [6, 4]], ['Novomatic', '--series-7', [6, 4]]
+  ];
+  const bhOthers = metric => {
+    const all = bhMap('All slots', metric), parts = BH_STUDIOS.map(([n]) => bhMap(n, metric));
+    return new Map([...all].map(([x, v]) => [x, v - parts.reduce((a, p) => a + (p.get(x) || 0), 0)]));
+  };
   const stakeShare = (name, exEngine, metric = 'wagered_usd') => {
-    const m = bhMap(name, metric), tot = bhMap('All slots', metric), eng = bhMap('Stake Engine', metric);
+    const m = typeof name === 'function' ? name(metric) : bhMap(name, metric), tot = bhMap('All slots', metric), eng = bhMap('Stake Engine', metric);
     return bhDays.map(x => {
       const a = bhWeek(m, x), t = bhWeek(tot, x), e = exEngine ? bhWeek(eng, x) : 0;
       return a == null || e == null ? null : { x, y: 100 * a / (t - e), n: 1 };
@@ -879,13 +890,15 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const ends = full.length <= 5 && box.clientWidth - labelW >= 380; // otherwise a legend above, so the plot keeps its width
     if (!ends && (full.length > 1 || opt.legend)) {
       box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
-        full.map(s => `<span><i style="background:${css(s.color)}"></i>${esc(s.name)}</span>`).join('') + '</div>');
+        full.map(s => `<span>${s.dash && s.dash.length
+          ? `<svg width="18" height="10" aria-hidden="true" style="margin-right:6px;vertical-align:middle"><line x1="1" y1="5" x2="17" y2="5" stroke="${css(s.color)}" stroke-width="2.5" stroke-dasharray="${s.dash.map(d => d / 2).join(' ')}"/></svg>`
+          : `<i style="background:${css(s.color)}"></i>`}${esc(s.name)}</span>`).join('') + '</div>');
     }
     const chart = new Chart(canvas, {
       type: 'line',
       data: { datasets: full.map(s => ({
-        label: s.name, data: s.points, borderColor: css(s.color), backgroundColor: css(s.color),
-        borderWidth: 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0, spanGaps: true,
+        label: s.name, data: s.points, borderColor: css(s.color), backgroundColor: css(s.color), borderDash: s.dash || [],
+        borderWidth: s.width || 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0, spanGaps: true,
         pointRadius: s.points.length <= 14 ? 4 : 0, pointHoverRadius: 5, pointHitRadius: 10,
         pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 })) },
       options: {
@@ -1231,11 +1244,16 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
   // Stake, from Bonushunt: shares of the money bet, each point one day (BH_WIN).
   (function stakeMoney() {
-    const studios = [['Pragmatic Play', '--series-3'], ['Hacksaw Gaming', '--series-1'], ['Nolimit City', '--series-4']];
+    // Each view: one line per tracked studio plus 'Everyone else', and under it the newest day as a ranked list.
     for (const m of ['bets', 'wagered_usd']) for (const ex of [false, true]) {
-      const lines = studios.map(([n, c]) => ({ name: n, color: c, points: stakeShare(n, ex, m) }));
-      if (!ex) lines.unshift({ name: 'Stake Engine studios', short: 'Stake Engine', color: '--series-6', points: stakeShare('Stake Engine', false, m) });
+      const lines = BH_STUDIOS.filter(([n]) => !(ex && n === 'Stake Engine'))
+        .map(([n, c, dash, label]) => ({ name: label || n, color: c, dash, width: n === 'Hacksaw Gaming' ? 2.75 : 2, points: stakeShare(n, ex, m) }))
+        .concat([{ name: 'Everyone else', color: '--neutral', dash: [2, 3], points: stakeShare(bhOthers, ex, m) }]);
       lineChart(`c-ss-${m}-${ex ? 1 : 0}`, lines, { fmt: fmtShare, tick: tickPct });
+      const rank = document.getElementById(`c-ssr-${m}-${ex ? 1 : 0}`), x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
+      const rows = lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean)
+        .sort((a, b) => (a.name === 'Everyone else') - (b.name === 'Everyone else') || b.v - a.v);   // highest first, everyone else last
+      if (rows.length) barChart(rank, rows, { fmt: fmtShare, horizontal: true, rowHeight: 26, title: `${m === 'bets' ? 'Spins' : 'Amount wagered'}, ${fmtDay(x)}` });
     }
     // Every view is drawn while on screen, so each gets its full width; then all but the chosen one are hidden.
     const view = { m: 'bets', e: '0' }, tg = document.getElementById('stake-toggles');
@@ -1284,15 +1302,13 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     lineChart('c-health-kept', one('Casino win', avgOver(bhMap('Hacksaw Gaming', 'ggr_usd'), 30)), { fmt: fmtMoney, tick: tickSigned, minX });
   })();
 
-  // Spins and money a day on Stake, one tile each: all slots, without Engine games, Engine, and the three studios.
+  // Spins and money a day on Stake, one tile each: all slots, without Engine games, every tracked studio and everyone else.
   (function stakeVolumeTiles() {
     const sets = [
       ['All slots at Stake', m => bhMap('All slots', m), '--text-secondary'],
       ['Excluding Stake Engine', m => bhMinus(bhMap('All slots', m), bhMap('Stake Engine', m)), '--text-secondary'],
-      ['Stake Engine studios', m => bhMap('Stake Engine', m), '--series-6'],
-      ['Pragmatic Play', m => bhMap('Pragmatic Play', m), '--series-3'],
-      ['Hacksaw Gaming', m => bhMap('Hacksaw Gaming', m), '--series-1'],
-      ['Nolimit City', m => bhMap('Nolimit City', m), '--series-4']
+      ...BH_STUDIOS.map(([n, c, , label]) => [label || n, m => bhMap(n, m), c]),
+      ['Everyone else', bhOthers, '--neutral']
     ];
     const fill = (boxId, metric, fmt, prefix) => miniTiles(boxId, sets.map(([name, mapFor, color]) => {
       const pts = bhAvgLine(mapFor(metric));
