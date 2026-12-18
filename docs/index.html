@@ -168,13 +168,13 @@
   <div class="grid">
     <section class="card wide">
       <h3>Hacksaw games at Stake: spins per day</h3>
-      <p class="what">Number of spins on Hacksaw games at Stake, from Stake's own game statistics. Seven-day average. Covers Stake only.</p>
-      <div class="chart"><canvas id="c-health-spins" role="img" aria-label="Spins per day on Hacksaw games at Stake, seven-day average"></canvas></div>
+      <p class="what">Number of spins on Hacksaw games at Stake, from Stake's own game statistics. Each point is one day (UTC). Covers Stake only.</p>
+      <div class="chart"><canvas id="c-health-spins" role="img" aria-label="Spins per day on Hacksaw games at Stake"></canvas></div>
     </section>
     <section class="card">
       <h3>Hacksaw games at Stake: amount wagered per day</h3>
-      <p class="what">Total amount wagered on Hacksaw games at Stake, in US dollars. Seven-day average.</p>
-      <div class="chart"><canvas id="c-health-money" role="img" aria-label="Amount wagered per day on Hacksaw games at Stake, seven-day average"></canvas></div>
+      <p class="what">Total amount wagered on Hacksaw games at Stake, in US dollars. Each point is one day (UTC).</p>
+      <div class="chart"><canvas id="c-health-money" role="img" aria-label="Amount wagered per day on Hacksaw games at Stake"></canvas></div>
     </section>
     <section class="card">
       <h3>Hacksaw games at Stake: casino win per day</h3>
@@ -198,7 +198,7 @@
   <div class="grid">
     <section class="card wide" id="stake-card">
       <h3>Percentage of Stake's slot activity, by studio</h3>
-      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point covers the seven days to that date. Stake Engine studios, about 1,900 small studios, release their games only on Stake.</p>
+      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point is one day (UTC). Stake Engine studios, about 1,900 small studios, release their games only on Stake.</p>
       <div class="toggles" id="stake-toggles">
         <div role="group" aria-label="Measure"><button type="button" data-m="bets" aria-pressed="true">Spins</button><button type="button" data-m="wagered_usd" aria-pressed="false">Amount wagered</button></div>
         <div role="group" aria-label="Stake Engine"><button type="button" data-e="0" aria-pressed="true">Including Stake Engine</button><button type="button" data-e="1" aria-pressed="false">Excluding Stake Engine</button></div>
@@ -251,7 +251,7 @@
   <div class="grid">
     <section class="card">
       <h3>All slots at Stake: spins per day</h3>
-      <p class="what">All studios, and all studios excluding Stake Engine. Seven-day average.</p>
+      <p class="what">All studios, and all studios excluding Stake Engine. Each point is one day (UTC).</p>
       <div class="chart"><canvas id="c-stake-spins" role="img" aria-label="Spins per day on all slots at Stake"></canvas></div>
       <div class="empty" hidden>No Bonushunt data yet.</div>
     </section>
@@ -578,12 +578,15 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     return cut;
   })();
   const bhMap = (n, m = 'wagered_usd') => new Map(toXY(get('bonushunt', m, n)).filter(p => !bhCut.has(p.x)).map(p => [p.x, p.y]));
-  const bhWeek = (m, x) => { let s = 0; for (let i = 0; i < 7; i++) { const v = m.get(x - i * DAY); if (v == null) return null; s += v; } return s; };
+  // Stake figures are shown per single day (asked 18 Dec 2026: as exact and as fresh as possible, no smoothing).
+  // BH_WIN is the number of days each point covers; set it to 7 to go back to 7-day averages.
+  const BH_WIN = 1;
+  const bhWeek = (m, x) => { let s = 0; for (let i = 0; i < BH_WIN; i++) { const v = m.get(x - i * DAY); if (v == null) return null; s += v; } return s; };
   // Everything outside Engine games: all slots minus the Engine studios, day by day.
   const bhMinus = (a, b) => new Map([...a].filter(([x]) => b.has(x)).map(([x, v]) => [x, v - b.get(x)]));
-  // A daily series as the average per day over the 7 days to each date.
+  // A daily series as the average per day over the BH_WIN days to each date (with BH_WIN = 1, each day as it is).
   const bhAvgLine = m => [...m.keys()].sort((a, b) => a - b).map(x => ({ x, s: bhWeek(m, x) }))
-    .filter(p => p.s != null).map(p => ({ x: p.x, y: p.s / 7, n: 1 }));
+    .filter(p => p.s != null).map(p => ({ x: p.x, y: p.s / BH_WIN, n: 1 }));
   const fmtMoney = v => (v < 0 ? '−$' : '$') + fmtNum(Math.abs(v));
   const bhAll = bhMap('All slots'), bhEngine = bhMap('Stake Engine');
   const bhDays = [...bhAll.keys()].sort((a, b) => a - b).filter(x => bhWeek(bhAll, x) != null);
@@ -1003,11 +1006,11 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const casWord = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][casNow] || fmtInt(casNow);
   document.querySelectorAll('.ncas').forEach(el => { el.textContent = casWord; });
 
-  // Stake: the 7 days to the newest full day, against the same 30 days earlier.
+  // Stake: the newest full day, against the same day 30 days earlier.
   function weekTile(label, pts, fmt, name) {
     if (!pts.length) return tile(label, '–', 'no Bonushunt data yet', null);
     const cur = pts[pts.length - 1], old = pts.filter(p => p.x <= cur.x - 30 * DAY).pop();
-    tile(label, fmt(cur.y), (old ? delta(pctChange(cur.y, old.y), v => v.toFixed(1) + '%', 'vs 30 days earlier') + ' · ' : '') + '7-day average to ' + fmtShort(cur.x),
+    tile(label, fmt(cur.y), (old ? delta(pctChange(cur.y, old.y), v => v.toFixed(1) + '%', 'vs 30 days earlier') + ' · ' : '') + fmtShort(cur.x),
       { draw: c => sparkline(c, name, pts, { fmt }) });
   }
   weekTile('Hacksaw games at Stake: spins per day', bhAvgLine(bhMap('Hacksaw Gaming', 'bets')), fmtNum, 'Hacksaw at Stake');
@@ -1016,7 +1019,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const label = "Hacksaw % of all slot spins at Stake", pts = stakeShare('Hacksaw Gaming', false, 'bets');
     if (!pts.length) return tile(label, '–', 'no Bonushunt data yet', null);
     const cur = pts[pts.length - 1], old = pts.filter(p => p.x <= cur.x - 30 * DAY).pop();
-    tile(label, fmtShare(cur.y), (old ? delta(cur.y - old.y, v => v.toFixed(1) + ' pp', 'vs 30 days earlier') + ' · ' : '') + '7 days to ' + fmtShort(cur.x),
+    tile(label, fmtShare(cur.y), (old ? delta(cur.y - old.y, v => v.toFixed(1) + ' pp', 'vs 30 days earlier') + ' · ' : '') + fmtShort(cur.x),
       { draw: c => sparkline(c, 'Hacksaw at Stake', pts, { fmt: fmtShare }) });
   })();
   (function shareTile() {
@@ -1069,8 +1072,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const sp = bhAvgLine(bhMap('Hacksaw Gaming', 'bets')), mo = new Map(bhAvgLine(bhMap('Hacksaw Gaming')).map(p => [p.x, p.y]));
     if (sp.length) {
       const cur = sp[sp.length - 1];
-      out.push(`<b>Stake, seven-day average to ${fmtShort(cur.x)}:</b> Hacksaw games recorded <b>${fmtNum(cur.y)}</b> spins` +
-        (mo.has(cur.x) ? ` and <b>${fmtMoney(mo.get(cur.x))}</b> wagered` : '') + ' per day.');
+      out.push(`<b>Stake, ${fmtShort(cur.x)}:</b> Hacksaw games recorded <b>${fmtNum(cur.y)}</b> spins` +
+        (mo.has(cur.x) ? ` and <b>${fmtMoney(mo.get(cur.x))}</b> wagered` : '') + '.');
       const at = n => { const p = stakeShare(n, false, 'bets').find(q => q.x === cur.x); return p ? p.y : null; };
       const h = at('Hacksaw Gaming'), e = at('Stake Engine');
       if (h != null) out.push(`Percentage of all slot spins at Stake: Hacksaw <b>${fmtShare(h)}</b>` + (e != null ? `, Stake Engine studios <b>${fmtShare(e)}</b>.` : '.'));
@@ -1226,7 +1229,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     document.querySelectorAll('.engine-why-body').forEach(el => { el.innerHTML = html; });
   })();
 
-  // Stake, from Bonushunt: shares of the money bet, each point the sum of the 7 days to that date.
+  // Stake, from Bonushunt: shares of the money bet, each point one day (BH_WIN).
   (function stakeMoney() {
     const studios = [['Pragmatic Play', '--series-3'], ['Hacksaw Gaming', '--series-1'], ['Nolimit City', '--series-4']];
     for (const m of ['bets', 'wagered_usd']) for (const ex of [false, true]) {
@@ -1248,7 +1251,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     });
     show();
     if (!bhDays.length) return;
-    const x = bhDays[bhDays.length - 1], perDay = (n, m) => bhWeek(bhMap(n, m), x) / 7;
+    const x = bhDays[bhDays.length - 1], perDay = (n, m) => bhWeek(bhMap(n, m), x) / BH_WIN;
     const usd = v => (v < 0 ? '−$' : '$') + fmtNum(Math.abs(v));
     // Average bet over the 30 days to x: money bet divided by the number of bets.
     const avgBet = n => {
@@ -1259,9 +1262,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     };
     const bets = [['Stake Engine', 'Stake Engine'], ['Hacksaw', 'Hacksaw Gaming'], ['Pragmatic', 'Pragmatic Play'], ['Nolimit', 'Nolimit City']]
       .map(([label, n]) => [label, avgBet(n)]).filter(([, v]) => v != null).map(([label, v]) => label + ' $' + v.toFixed(2));
-    document.getElementById('stake-note').textContent = `Seven days to ${fmtDay(x)}: ${usd(perDay('All slots'))} wagered per day on all slots at Stake, ` +
-      `with a casino win of ${usd(perDay('All slots', 'ggr_usd'))} per day. Hacksaw games: ${usd(perDay('Hacksaw Gaming'))} wagered and ` +
-      `${usd(perDay('Hacksaw Gaming', 'ggr_usd'))} casino win per day.` + (bets.length ? ` Average bet over the 30 days to ${fmtShort(x)}: ${bets.join(', ')}.` : '') +
+    document.getElementById('stake-note').textContent = `${fmtDay(x)}: ${usd(perDay('All slots'))} wagered on all slots at Stake, ` +
+      `with a casino win of ${usd(perDay('All slots', 'ggr_usd'))}. Hacksaw games: ${usd(perDay('Hacksaw Gaming'))} wagered and ` +
+      `${usd(perDay('Hacksaw Gaming', 'ggr_usd'))} casino win.` + (bets.length ? ` Average bet over the 30 days to ${fmtShort(x)}: ${bets.join(', ')}.` : '') +
       ` Source: Stake's own game statistics, via bonushunt.gg.`;
   })();
 
@@ -1275,9 +1278,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     }).filter(Boolean);
     const one = (name, points) => [{ name, color: '--series-1', points }];
     const tickSigned = (v, i, ticks) => (v < 0 ? '−$' : '$') + tickNum(Math.abs(v), i, ticks);
-    const spins = avgOver(bhMap('Hacksaw Gaming', 'bets'), 7), minX = spins.length ? spins[0].x : undefined;
+    const spins = avgOver(bhMap('Hacksaw Gaming', 'bets'), BH_WIN), minX = spins.length ? spins[0].x : undefined;
     lineChart('c-health-spins', one('Spins', spins), { fmt: fmtNum });
-    lineChart('c-health-money', one('Amount wagered', avgOver(bhMap('Hacksaw Gaming'), 7)), { fmt: fmtMoney, tick: tickUsd, minX });
+    lineChart('c-health-money', one('Amount wagered', avgOver(bhMap('Hacksaw Gaming'), BH_WIN)), { fmt: fmtMoney, tick: tickUsd, minX });
     lineChart('c-health-kept', one('Casino win', avgOver(bhMap('Hacksaw Gaming', 'ggr_usd'), 30)), { fmt: fmtMoney, tick: tickSigned, minX });
   })();
 
@@ -1302,8 +1305,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (!any.length) { document.getElementById('stake-tiles-card').hidden = true; return; }
     fill('stake-money-tiles', 'wagered_usd', fmtMoney, 'sm');
     fill('stake-spin-tiles', 'bets', fmtNum, 'ss');
-    document.getElementById('stake-tiles-what').textContent = `Each figure is the average per day over the seven days to ${fmtDay(any[any.length - 1].x)}; ` +
-      'the change is against the same average 30 days earlier. Each chart has its own scale.';
+    document.getElementById('stake-tiles-what').textContent = `Each figure is the total for ${fmtDay(any[any.length - 1].x)} (UTC); ` +
+      'the change is against the same day 30 days earlier. Each chart has its own scale.';
   })();
 
   lineChart('c-rgs',openRgsSeries(), { fmt: fmtShare, tick: tickPct, caption: when => `Reading of ${when}.` });
@@ -1562,7 +1565,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   })();
 
   // ---- market growth ------------------------------------------------------------------
-  // The whole market first: spins and money a day on all of Stake's slots (7-day averages), with and without Engine
+  // The whole market first: spins and money a day on all of Stake's slots (single days), with and without Engine
   // games, and the 20 biggest providers' 30-day plays on Spindex.
   (function marketVolume() {
     const allSlots = m => bhMap('All slots', m), exEngine = m => bhMinus(bhMap('All slots', m), bhMap('Stake Engine', m));

@@ -150,7 +150,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Twitch** reads categories by fixed id since 14 Dec 2026 16:29 UTC: Slots 498566, Virtual Casino 29452.
   - The earlier lookup by name picked up a near-empty "Slots" category.
   - Readings before `twitch.showFrom` stay in data/twitch.csv but aren't shown. The user asked for no event marker.
-- **Stake money from Bonushunt** (from 1 Oct 2026): shares are 7-day sums, shown with and without Engine studios.
+- **Stake money from Bonushunt** (from 1 Oct 2026): shares, spins and money are shown per single day
+  (BH_WIN = 1; the owner wants exact, fresh figures, never smoothing they didn't ask for), with and without Engine studios.
+  Casino win stays a 30-day average in the Hacksaw health card (approved with the three-layer card).
   The Stake Engine studios are also one line in the main share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.
