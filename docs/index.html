@@ -297,7 +297,8 @@
   </div>
 
   <h2 id="games">Games</h2>
-  <div class="grid">
+  <div class="toggles" id="games-src"><div role="group" aria-label="Source"><button type="button" data-s="spindex" aria-pressed="true">Spindex (17 crypto casinos)</button><button type="button" data-s="bonushunt" aria-pressed="false">Bonushunt (Stake)</button></div></div>
+  <div class="grid" data-src="spindex">
     <section class="card wide">
       <h3>New releases</h3>
       <p class="what">Hacksaw games released in the last 30 days, plus games some casinos offer before their official release date (early access, marked "due"). Plays over the last 30 days at the crypto casinos Spindex covers, newest release first. A game released less than 30 days ago has not yet had a full 30 days.</p>
@@ -309,7 +310,7 @@
       </details>
     </section>
     <section class="card wide" id="topgame-tiles-card">
-      <h3>Top 30 games over time</h3>
+      <h3 class="topn-title">Top 20 games over time</h3>
       <p class="what">Plays over the last 30 days for Hacksaw's 20 most played games, at each daily reading (Spindex). Each line starts at the game's first reading, so a game that has just entered the top 20 shows how it got there. Logarithmic scale, so the same percentage change looks the same for a large and a small game. New releases are blue; games out of the top 20 for seven days or more are grey.</p>
       <div class="chart tall"><canvas id="c-topgames-all" role="img" aria-label="Plays in the last 30 days of Hacksaw's top 20 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
@@ -322,7 +323,33 @@
         <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
       </details>
     </section>
-  </div>
+    </div>
+  <div class="grid" data-src="bonushunt">
+    <section class="card wide">
+      <h3>New releases</h3>
+      <p class="what">Hacksaw games released at Stake in the last 30 days, by the release date Stake gives. Spins at Stake in the last 24 hours, from Stake's own game statistics via Bonushunt, read once a day; newest release first.</p>
+      <div class="chart"><canvas id="c-newgames-bh" role="img" aria-label="Spins at Stake in the last 24 hours of Hacksaw's newest games"></canvas></div>
+      <div class="empty" hidden>No Hacksaw game readings yet.</div>
+      <details class="fold" open id="newgame-card-bh"><summary>Show one chart per new release</summary>
+        <div class="minis four" id="newgame-tiles-bh"></div>
+        <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
+      </details>
+    </section>
+    <section class="card wide" id="topgame-tiles-card-bh">
+      <h3 class="topn-title">Top 20 games over time</h3>
+      <p class="what" id="bh-games-what">Spins at Stake in the last 24 hours for Hacksaw's 20 most played games there, one reading a day (Bonushunt, from Stake's own game statistics). Saved from 18 December 2026; the dotted part of each line before that is a rough estimate, worked out from that first reading (see the note under the chart). Logarithmic scale, so the same percentage change looks the same for a large and a small game. New releases are blue; games out of the top 20 for seven days or more are grey.</p>
+      <div class="chart tall"><canvas id="c-topgames-all-bh" role="img" aria-label="Spins at Stake in the last 24 hours of Hacksaw's top 20 games over time"></canvas></div>
+      <div class="empty" hidden>This chart starts with the second daily reading.</div>
+      <details class="fold" open id="topgame-card-bh"><summary>Show the latest top 50 as a ranked list</summary>
+        <div class="chart"><canvas id="c-topgames-bh" role="img" aria-label="Spins at Stake in the last 24 hours of Hacksaw's most played games"></canvas></div>
+        <div class="empty" hidden>No game readings yet.</div>
+      </details>
+      <details class="fold" open><summary>Show one chart per game (top 50)</summary>
+        <div class="minis four" id="topgame-tiles-bh"></div>
+        <div class="empty" hidden>Each game gets its own chart from the second daily reading on.</div>
+      </details>
+    </section>
+    </div>
 
   <h2 id="reports">Reports</h2>
   <p class="lead">Figures from Hacksaw's quarterly reports, alongside the tracker's own data for the same quarters.</p>
@@ -564,6 +591,43 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const games = all('spindex', 'game_plays_30d').filter(ownGame)
     .map(s => ({ key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: toXY(s) }));
   const gameRanks = all('spindex', 'game_new_rank').filter(ownGame).map(s => ({ key: s.series, pts: toXY(s) }));
+  // Release dates stored as yyyymmdd: a time, or null when there is none.
+  const relDates = (source, metric) => new Map(all(source, metric).filter(ownGame).map(s => {
+    const pts = toXY(s), v = pts.length ? pts[pts.length - 1].y : 0;
+    return [s.series, v > 0 ? Date.UTC(Math.floor(v / 1e4), Math.floor(v / 100) % 100 - 1, v % 100) : null];
+  }));
+
+  // Hacksaw's games at Stake, from Bonushunt: spins in the 24 hours to each daily reading (saved from 18 Dec 2026).
+  // Bonushunt keeps no day-by-day history per game, so the 29 days before a game's first reading are a rough estimate
+  // (asked 18 Dec 2026, to be shown as such): the first reading gives the last 24 hours (D), 7 days (W) and 30 days (M).
+  // - The 6 days before the reading share W − D; the 23 days before those share M − W.
+  // - Within each part the days follow a straight line that joins up with the part after it (so the estimate meets the
+  //   real reading), never below 0, scaled so each part adds up exactly.
+  // - Days before the game's release are left out, and the parts only count the days it was out.
+  const bhReleased = relDates('bonushunt', 'game_release_date');
+  const estimateBefore = (x0, D, W, M, rel) => {
+    const X = k => x0 - (29 - k) * DAY, alive = k => rel == null || X(k) >= rel, v = new Array(30).fill(0);
+    const fit = (ks, total, anchorK, anchorV) => {
+      if (!ks.length) return;
+      const S = ks.reduce((a, k) => a + (k - anchorK), 0), slope = S ? (total - ks.length * anchorV) / S : 0;
+      const vals = ks.map(k => Math.max(0, anchorV + slope * (k - anchorK))), sum = vals.reduce((a, b) => a + b, 0);
+      ks.forEach((k, i) => { v[k] = sum > 0 ? vals[i] * total / sum : total / ks.length; });
+    };
+    const week = [23, 24, 25, 26, 27, 28].filter(alive), rest = [...Array(23).keys()].filter(alive);
+    fit(week, Math.max(0, W - D), 29, D);
+    const k0 = week.length ? week[0] : 29;
+    fit(rest, Math.max(0, M - W), k0, k0 === 29 ? D : v[k0]);
+    return [...Array(29).keys()].filter(alive).map(k => ({ x: X(k), y: v[k], n: 1 }));
+  };
+  const bhGames = (function () {
+    const firstOf = metric => new Map(all('bonushunt', metric).filter(ownGame).map(s => [s.series, toXY(s)[0]]));
+    const w7 = firstOf('spins_7d'), m30 = firstOf('spins_30d');
+    return all('bonushunt', 'spins_24h').filter(ownGame).map(s => {
+      const pts = toXY(s), f = pts[0], W = w7.get(s.series), M = m30.get(s.series);
+      const est = f && W && M && W.x === f.x && M.x === f.x ? estimateBefore(f.x, f.y, W.y, M.y, bhReleased.get(s.series)) : [];
+      return { key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: est.concat(pts), est: new Set(est.map(p => p.x)) };
+    });
+  })();
 
   // Stake, from Bonushunt: spins (bets), money bet and what the house kept, per UTC day. Bonushunt fills a day in over
   // several hours after it ends, so a day saved too early can be cut short: 14 Dec 2026 was first saved with under 1%
@@ -1337,11 +1401,13 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   })();
 
   // ---- games --------------------------------------------------------------------------
-  (function gameCharts() {
-    const newCanvas = document.getElementById('c-newgames'), topCanvas = document.getElementById('c-topgames');
+  // Drawn once per source (Spindex and Bonushunt), into the matching copy of the Games cards (ids end in S.sfx).
+  function gameCharts(S) {
+    const { games, gameRanks, sfx, unit } = S, $g = id => document.getElementById(id + sfx);
+    const newCanvas = $g('c-newgames'), topCanvas = $g('c-topgames');
     if (!games.length) {
       showEmpty(newCanvas.parentElement);
-      for (const id of ['topgame-card', 'newgame-card', 'topgame-tiles-card']) document.getElementById(id).hidden = true;
+      for (const id of ['topgame-card', 'newgame-card', 'topgame-tiles-card']) $g(id).hidden = true;
       return;
     }
     const lastX = Math.max(...games.flatMap(g => g.pts.map(p => p.x)));
@@ -1349,15 +1415,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const at = (g, x) => { const p = g.pts.find(q => q.x === x); return p ? p.y : null; };
     const before = (g, x) => g.pts.filter(q => q.x < x).pop() || null;
     const byKey = new Map(games.map(g => [g.key, g]));
-    const rankX = Math.max(-Infinity, ...gameRanks.flatMap(r => r.pts.map(p => p.x)));
+    const rankX = gameRanks.length ? Math.max(...gameRanks.flatMap(r => r.pts.map(p => p.x))) : lastX;
     const changeText = (g, x) => { const b = before(g, x), v = at(g, x); return b && v != null ? change(pctChange(v, b.y), p => p.toFixed(0) + '%') : ''; };
 
     // Release dates from each game's Spindex page, stored as yyyymmdd: a time here, null when the page shows none,
     // missing when not read yet. Some casinos offer a game before its release date (early access): "due Dec 22".
-    const released = new Map(all('spindex', 'game_release_date').filter(ownGame).map(s => {
-      const pts = toXY(s), v = pts.length ? pts[pts.length - 1].y : 0;
-      return [s.series, v > 0 ? Date.UTC(Math.floor(v / 1e4), Math.floor(v / 100) % 100 - 1, v % 100) : null];
-    }));
+    const released = S.released;
     // A date after the reading is a release still to come: "due Dec 22".
     const whenText = (key, x) => { const d = released.get(key); return d == null ? '' : (d > x ? 'due ' : '') + fmtShort(d); };
     const whenLong = w => (w.startsWith('due') ? w + ', early access' : 'released ' + w);
@@ -1369,7 +1432,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const ranked = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === x) || {}).y }))
         .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank);
       if (!ranked.length) {
-        const keys = isFinite(x) ? games.filter(g => { const d = released.get(g.key); return d != null && d >= x - 30 * DAY; }).map(g => g.key) : [];
+        const keys = isFinite(x) ? games.filter(g => { const d = released.get(g.key); return d != null && d >= x - 30 * DAY; })
+          .sort((a, b) => released.get(b.key) - released.get(a.key)).map(g => g.key) : [];   // newest first
         return { keys, undated: 0, dated: keys.length > 0 };
       }
       const dated = ranked.some(r => released.get(r.key) != null);
@@ -1389,7 +1453,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
     if (newest.length) {
       const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: whenText(g.key, rankX) }));
-      barChart(newCanvas, rows, { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(rankX) });
+      barChart(newCanvas, rows, { fmt: fmtNum, horizontal: true, title: unit + ', ' + fmtDay(rankX) });
       const note = !dated ? 'No release dates read yet, so these are the 12 newest.'
         : 'The date after each bar is the release date; "due" means the game is not officially released until then, but some casinos already offer it.' +
           (undated ? ` ${undated} ${undated > 1 ? 'games have' : 'game has'} no release date yet and ${undated > 1 ? 'are' : 'is'} placed by Spindex's newest-games list.` : '');
@@ -1401,7 +1465,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       topCanvas.parentElement.insertAdjacentHTML('beforebegin', `<div class="legend chips"><span><i style="background:${css('--series-1')}"></i>${dated ? 'New release (last 30 days or early access)' : 'One of the 12 newest releases'}</span><span><i style="background:${css('--neutral')}"></i>Older game</span></div>`);
     }
     barChart(topCanvas, top.map(g => ({ name: g.name, color: css(isNew.has(g.key) ? '--series-1' : '--neutral'), v: at(g, lastX), extra: changeText(g, lastX) })),
-      { fmt: fmtNum, horizontal: true, title: '30-day plays, ' + fmtDay(lastX) });
+      { fmt: fmtNum, horizontal: true, title: unit + ', ' + fmtDay(lastX) });
 
     // The whole top 20 (TOP_N) in one chart, plus games that dropped out in the last 30 days. Logarithmic scale: holding its
     // ground is a flat line whatever the size. Colours follow the game, never its rank, and come from replaying every
@@ -1414,7 +1478,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     //   comes back gets its old colour if that's still free.
     // Hovering or tapping a line, or a name in the list under the chart, picks it out.
     (function allTopGames() {
-      const canvas = document.getElementById('c-topgames-all'), box = canvas.parentElement;
+      const canvas = $g('c-topgames-all'), box = canvas.parentElement;
       if (pasteDates.length < 2) return showEmpty(box);
       const rankAt = x => games.filter(g => at(g, x) > 0).sort((a, b) => at(b, x) - at(a, x));
       const nowRank = new Map(rankAt(lastX).map((g, i) => [g.key, i + 1]));
@@ -1425,7 +1489,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const st = new Map();
       const take = s => { const i = free.indexOf(s.prev); s.look = (i >= 0 ? free.splice(i, 1)[0] : free.shift()) ?? null; s.prev = s.look; };
       const giveUp = s => { if (s.look != null) free.push(s.look); if (s.blue != null) freeBlue.push(s.blue); s.look = s.blue = null; };
-      for (const x of pasteDates) {
+      // Colours and drop-outs replay the real readings only: an estimated day's ranking is a guess.
+      for (const x of pasteDates.filter(x => !games.some(g => g.est && g.est.has(x)))) {
         const fresh = new Set(newestAt(x).keys), top = rankAt(x).slice(0, TOP_N), inTop = new Set(top.map(g => g.key));
         for (const g of top) {
           let s = st.get(g.key);
@@ -1461,7 +1526,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const fade = (c, a) => (/^#[0-9a-f]{6}$/i.test(c) ? `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})` : c);
       const datasets = list.map(({ g, sty }) => {
         const data = line(g), order = sty.fresh ? 1 : sty.grey ? 3 : 2;
+        const est = x => g.est && g.est.has(x);
         return { label: g.name, data, $color: sty.color, $w: sty.w, $order: order, order,
+          segment: { borderDash: c => (est(c.p0.parsed.x) || est(c.p1.parsed.x) ? [2, 3] : undefined) },
           borderColor: sty.color, backgroundColor: sty.color, borderWidth: sty.w, borderDash: sty.dash, borderJoinStyle: 'round', borderCapStyle: 'round',
           tension: 0, spanGaps: false, pointRadius: data.filter(p => p.y != null).length === 1 ? 3 : 0, pointHoverRadius: 5, pointHitRadius: 6,
           pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 };
@@ -1545,19 +1612,21 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       });
       chart.$tt = { fmt: fmtNum, title: dp => fmtDay(dp.parsed.x), more: dp => {
         const e = list[dp.datasetIndex], r = nowRank.get(e.g.key), w = whenText(e.g.key, lastX);
-        return [r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
+        return [e.g.est && e.g.est.has(dp.parsed.x) ? 'rough estimate, not a reading' : '',
+          r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
           e.r > TOP_N ? `left the top 20 on ${fmtShort(e.s.outSince)}` : '',
           w ? whenLong(w) : ''].filter(Boolean).join(' · ');
       } };
       // The list under the chart: place, line, name, and 30-day plays or, for a game outside the top 20, since when.
       const swatch = sty => `<svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="${sty.color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${sty.dash.join(' ')}"/></svg>`;
       const status = e => (e.r <= TOP_N ? fmtNum(at(e.g, lastX)) : `${isFinite(e.r) ? '#' + e.r : 'below 60'} · left top 20 ${fmtShort(e.s.outSince)}`);
-      box.insertAdjacentHTML('afterend', `<div class="gamekey" id="topgames-key">${list.map((e, i) =>
+      box.insertAdjacentHTML('afterend', `<div class="gamekey" id="topgames-key${sfx}">${list.map((e, i) =>
         `<div data-i="${i}"><span class="r">${e.r <= TOP_N ? e.r : ''}</span>${swatch(e.sty)}<span class="n">${esc(e.g.name)}</span>` +
         `${e.sty.fresh ? '<span class="tag">NEW</span>' : ''}<span class="v">${status(e)}</span></div>`).join('')}</div>` +
         `<p class="caption">${list.length} games: the ${list.length - outside} most played on ${fmtDay(lastX)}` +
-        (outside ? `, and ${outside} that ${outside > 1 ? 'have' : 'has'} dropped out of the top 20 in the last 30 days.` : '.') + '</p>');
-      keyRows = [...document.querySelectorAll('#topgames-key > div')];
+        (outside ? `, and ${outside} that ${outside > 1 ? 'have' : 'has'} dropped out of the top 20 in the last 30 days.` : '.') +
+        (S.estNote ? ' ' + S.estNote : '') + '</p>');
+      keyRows = [...document.querySelectorAll(`#topgames-key${sfx} > div`)];
       keyRows.forEach((el, i) => {
         el.addEventListener('mouseenter', () => pick(chart, i));
         el.addEventListener('mouseleave', () => pick(chart, -1));
@@ -1567,17 +1636,31 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
     // One small chart per game, from the second daily reading on.
     const gameTiles = (boxId, list, prefix) => {
-      const box = document.getElementById(boxId);
+      const box = $g(boxId);
       if (pasteDates.length < 2 || !list.length) { box.hidden = true; box.nextElementSibling.hidden = false; return; }
-      miniTiles(boxId, list.map(g => {
+      miniTiles(boxId + sfx, list.map(g => {
         const cur = g.pts[g.pts.length - 1], prev = g.pts[g.pts.length - 2], when = whenText(g.key, cur.x);
         return { name: g.name, value: fmtNum(cur.y), pts: g.pts, opt: { fmt: fmtNum },
           delta: (prev ? delta(pctChange(cur.y, prev.y), v => v.toFixed(0) + '%', 'since ' + fmtShort(prev.x)) : 'first reading ' + fmtShort(cur.x)) +
             (when ? ' · ' + whenLong(when) : '') };
-      }), prefix);
+      }), prefix + sfx);
     };
     gameTiles('newgame-tiles', newest, 'game');
     gameTiles('topgame-tiles', top, 'topgame');
+  }
+  document.querySelectorAll('.topn-title').forEach(h => { h.textContent = `Top ${TOP_N} games over time`; });
+  gameCharts({ games, gameRanks, released: relDates('spindex', 'game_release_date'), sfx: '', unit: '30-day plays' });
+  gameCharts({ games: bhGames, gameRanks: [], released: bhReleased, sfx: '-bh', unit: 'Spins at Stake, last 24 hours',
+    estNote: 'Dotted: a rough estimate of the days before the first reading on 18 Dec 2026, from that reading\'s 24-hour, 7-day and 30-day totals: each part adds up to the right total, but the day-to-day shape is a guess.' });
+  // The Spindex / Bonushunt switch: both are drawn while on screen (full width), then one is hidden.
+  (function gamesSource() {
+    const tg = document.getElementById('games-src');
+    const show = src => {
+      document.querySelectorAll('[data-src]').forEach(el => { el.hidden = el.dataset.src !== src; });
+      tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === src)));
+    };
+    tg.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) show(b.dataset.s); });
+    show('spindex');
   })();
 
   // ---- market growth ------------------------------------------------------------------

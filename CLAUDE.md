@@ -160,6 +160,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   The Stake Engine studios are also one line in the main share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.
+- **Games section: Spindex / Bonushunt switch (18 Dec 2026).** Both game cards (new releases, top 20) exist twice; the
+  Bonushunt copy's ids end in -bh, and gameCharts(S) draws either. Bonushunt: collectors/bonushunt_games.ps1 saves every
+  Hacksaw game's Stake spins (last 24 h, 7 d, 30 d; rolling windows, not calendar days) once a day from 06:00 UTC to
+  data/bonushunt-games.csv, from 18 Dec 2026. The 29 days before a game's first reading are a rough estimate drawn
+  dotted (estimateBefore in docs/index.html); nothing estimated is saved. Spindex's button says 17 crypto casinos.
 - **Bonushunt fill-in test (16–21 Dec 2026):** .github/workflows/bonushunt-fill-test.yml reads Bonushunt every 30
   minutes and writes to the branch bonushunt-fill-test (fill.csv, summary.md), to find how many hours after a UTC
   day ends its figures are final; the collector's 15-hour wait may then be shortened. Delete the workflow and
