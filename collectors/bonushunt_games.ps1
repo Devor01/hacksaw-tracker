@@ -9,8 +9,7 @@
 #   game_release_date                 series "Hacksaw Gaming|<game>"   yyyymmdd, saved once per game
 #   read_hour_utc                     series "Hacksaw Gaming"           the hour of the reading, e.g. 6.33 = 06:20 UTC
 # The windows are rolling (the 24 hours to the reading, not a calendar day): on 18 Dec 2026 at 14:00 UTC the 24-hour sum
-# over every game was 7.18M spins, against 7.03M for the calendar day 17 Dec. A few games are listed twice under one name
-# (two versions on Stake); their spins are added together.
+# over every game was 7.18M spins, against 7.03M for the calendar day 17 Dec.
 . (Join-Path $PSScriptRoot '../lib/common.ps1')
 
 $FromHour = 6
@@ -32,17 +31,25 @@ if ($now.Hour -lt $FromHour) { Write-Host "  bonushunt games: read once a day fr
 $q = 'provider=' + [uri]::EscapeDataString($Studio)
 $spins = @{}; $release = @{}
 foreach ($w in @('day', 'week', 'month')) {
-    $sum = @{}; $offset = 0; $total = $null
-    do {
-        $res = Invoke-Json -Uri "https://bonushunt.gg/api/public/provider-analytics/games?$q&window=$w&sort=bets&desc=1&offset=$offset&limit=100"
-        if ($null -eq $total) { $total = [int]$res.total }
-        foreach ($g in @($res.rows)) {
-            if ($g.provider -ne $Studio) { continue }
-            $sum[$g.name] = [double]($sum[$g.name]) + [double]$g.bets
-            if ($g.releasedAt) { $release[$g.name] = ([datetime]$g.releasedAt).ToUniversalTime().ToString('yyyyMMdd', $Inv) }
-        }
-        $offset += 100
-    } while (@($res.rows).Count -eq 100 -and $offset -lt $total)
+    # The list comes 100 games a page, sorted by spins; the order can shift between page requests, so a game can show
+    # up on two pages and another on none. Each game (by its Stake slug) is kept once, from the first page it is on,
+    # and the pages are read again (at most twice) if fewer games came back than the list holds.
+    for ($try = 1; $try -le 3; $try++) {
+        $seen = @{}; $sum = @{}; $offset = 0; $total = $null
+        do {
+            $res = Invoke-Json -Uri "https://bonushunt.gg/api/public/provider-analytics/games?$q&window=$w&sort=bets&desc=1&offset=$offset&limit=100"
+            if ($null -eq $total) { $total = [int]$res.total }
+            foreach ($g in @($res.rows)) {
+                if ($g.provider -ne $Studio -or $seen.ContainsKey($g.slug)) { continue }
+                $seen[$g.slug] = $true
+                $sum[$g.name] = [double]($sum[$g.name]) + [double]$g.bets   # two different slugs with one name: both versions count
+                if ($g.releasedAt) { $release[$g.name] = ([datetime]$g.releasedAt).ToUniversalTime().ToString('yyyyMMdd', $Inv) }
+            }
+            $offset += 100
+        } while (@($res.rows).Count -eq 100 -and $offset -lt $total)
+        if ($seen.Count -ge $total) { break }
+        Write-Host "  bonushunt games: $w window gave $($seen.Count) of $total games, reading it again"
+    }
     if ($sum.Count -eq 0) { throw "bonushunt games: no games in the $w window" }
     $spins[$w] = $sum
 }
