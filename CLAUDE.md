@@ -21,7 +21,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - kick: Slots & Casino viewers, by language, and a share of all Kick viewers
   - twitch: Slots plus Virtual Casino, by fixed category id
   - bonushunt: spins, money bet and what the house kept on Stake's slots per UTC day, from 1 Oct 2026. Bonushunt
-    fills a day in over several hours, so a day is saved only once it ended 15 hours ago, and each request reads the
+    fills a day in over several hours, so a day is saved only once it ended 8 hours ago, and each request reads the
     newest 3 saved days again. The page leaves out a day with under a quarter of the usual spins.
   - webrank: Tranco ranks
   - crypto: the Bitcoin price from CoinGecko
@@ -167,6 +167,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   dotted (estimateBefore in docs/index.html); nothing estimated is saved. Spindex's button says 17 crypto casinos.
 - **Bonushunt fill-in test (16–21 Dec 2026):** .github/workflows/bonushunt-fill-test.yml reads Bonushunt every 30
   minutes and writes to the branch bonushunt-fill-test (fill.csv, summary.md), to find how many hours after a UTC
-  day ends its figures are final; the collector's 15-hour wait may then be shortened. Delete the workflow and
+  day ends its figures are final; 16, 17 and 18 Dec were final within 4.9 hours, so
+  the collector's wait went from 15 to 8 hours on 19 Dec. Delete the workflow and
   tools/bonushunt_fill_test.py once the result is in.
 - **Later:** a nowcasting regression of the signals against Hacksaw's reported revenue, once Q1 2027 is reported.
