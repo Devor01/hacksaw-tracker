@@ -1,10 +1,10 @@
 # Bonushunt per-game test
 
-Updated 2026-12-19 18:42 UTC. 34 readings.
+Updated 2026-12-19 19:38 UTC. 35 readings.
 
-- **day**: complete in 32 of 34 readings; re-read needed 12 times; games vs studio total: largest gap 1.9087%, exact in 14.
-- **week**: complete in 34 of 34 readings; re-read needed 1 times; games vs studio total: largest gap 0.1029%, exact in 17.
-- **month**: complete in 34 of 34 readings; re-read needed 0 times; games vs studio total: largest gap 0.0948%, exact in 16.
+- **day**: complete in 33 of 35 readings; re-read needed 12 times; games vs studio total: largest gap 1.9087%, exact in 15.
+- **week**: complete in 35 of 35 readings; re-read needed 1 times; games vs studio total: largest gap 0.1029%, exact in 18.
+- **month**: complete in 35 of 35 readings; re-read needed 0 times; games vs studio total: largest gap 0.0948%, exact in 17.
 
 24-hour spins through the day (each reading):
 
@@ -44,3 +44,4 @@ Updated 2026-12-19 18:42 UTC. 34 readings.
 | 2026-12-19 17:33 | 8,335,338 | 991,674 | 572,984 | 467,350 | 94,971 |
 | 2026-12-19 18:00 | 8,430,418 | 1,004,398 | 579,756 | 474,314 | 106,651 |
 | 2026-12-19 18:42 | 8,429,112 | 1,004,398 | 579,756 | 474,314 | 106,651 |
+| 2026-12-19 19:38 | 8,479,960 | 1,016,398 | 578,685 | 474,314 | 106,651 |
