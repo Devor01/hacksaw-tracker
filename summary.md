@@ -1,6 +1,6 @@
 # Bonushunt fill-in test
 
-Updated 2026-12-19 15:37 UTC. 1800 rows. A day ends at 00:00 UTC the next day.
+Updated 2026-12-19 16:07 UTC. 1820 rows. A day ends at 00:00 UTC the next day.
 
 Percent of the final figure held at each point after the day's end (the latest reading before that hour).
 'Exact from' is the hour from which every reading equalled the final figure in spins, amount wagered and casino
@@ -12,3 +12,5 @@ win. Days count once they have been over for at least 40 hours, if the first rea
 | 2026-12-15 | Hacksaw Gaming | – | – | – | – | – | – | – | – | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 12.3 h (already at first reading) |
 | 2026-12-16 | All slots | 0.68% | 51.44% | 51.44% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 3.7 h |
 | 2026-12-16 | Hacksaw Gaming | 0.03% | 77.60% | 77.60% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 3.7 h |
+| 2026-12-17 | All slots | 0.79% | 79.72% | 99.10% | 99.10% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 4.8 h |
+| 2026-12-17 | Hacksaw Gaming | 0.05% | 67.36% | 98.94% | 98.94% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 100.00% | 4.8 h |
