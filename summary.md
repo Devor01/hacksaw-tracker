@@ -1,6 +1,6 @@
 # Bonushunt fill-in test
 
-Updated 2026-12-20 19:21 UTC. 2560 rows. A day ends at 00:00 UTC the next day.
+Updated 2026-12-20 20:05 UTC. 2580 rows. A day ends at 00:00 UTC the next day.
 
 Percent of the final figure held at each point after the day's end (the latest reading before that hour).
 'Exact from' is the hour from which every reading equalled the final figure in spins, amount wagered and casino
