@@ -1,16 +1,15 @@
 # Bonushunt per-game test
 
-Updated 2026-12-20 13:56 UTC. 61 readings.
+Updated 2026-12-20 14:52 UTC. 62 readings.
 
-- **day**: complete in 58 of 61 readings; re-read needed 20 times; games vs studio total: largest gap 1.9087%, exact in 28.
-- **week**: complete in 61 of 61 readings; re-read needed 2 times; games vs studio total: largest gap 0.1476%, exact in 33.
-- **month**: complete in 60 of 61 readings; re-read needed 3 times; games vs studio total: largest gap 0.1495%, exact in 30.
+- **day**: complete in 59 of 62 readings; re-read needed 20 times; games vs studio total: largest gap 1.9087%, exact in 29.
+- **week**: complete in 62 of 62 readings; re-read needed 2 times; games vs studio total: largest gap 0.1476%, exact in 33.
+- **month**: complete in 61 of 62 readings; re-read needed 4 times; games vs studio total: largest gap 0.1495%, exact in 30.
 
 24-hour spins through the day (each reading):
 
 | Read at (UTC) | All Hacksaw games | Wanted Dead or a Wild | Lead for Lunch | Le Gift Grabber | Dork Show |
 |---|---|---|---|---|---|
-| 2026-12-18 19:47 | 7,254,135 | 829,439 | 579,487 | 380,204 | 79,423 |
 | 2026-12-18 20:40 | 7,343,638 | 848,397 | 564,484 | 386,054 | 79,249 |
 | 2026-12-18 21:14 | 7,366,988 | 845,784 | 563,029 | 396,605 | 78,538 |
 | 2026-12-18 22:08 | 7,368,002 | 845,784 | 563,029 | 396,605 | 78,538 |
@@ -70,3 +69,4 @@ Updated 2026-12-20 13:56 UTC. 61 readings.
 | 2026-12-20 12:06 | 8,246,450 | 1,016,762 | 478,456 | 469,216 | 108,301 |
 | 2026-12-20 12:52 | 8,200,839 | 1,018,572 | 475,279 | 471,443 | 104,549 |
 | 2026-12-20 13:56 | 8,085,321 | 1,008,605 | 461,412 | 471,376 | 101,755 |
+| 2026-12-20 14:52 | 8,085,326 | 1,008,605 | 461,412 | 471,376 | 101,755 |
