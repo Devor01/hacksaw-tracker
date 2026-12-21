@@ -32,10 +32,12 @@ $q = 'provider=' + [uri]::EscapeDataString($Studio)
 $spins = @{}; $release = @{}
 foreach ($w in @('day', 'week', 'month')) {
     # The list comes 100 games a page, sorted by spins; the order can shift between page requests, so a game can show
-    # up on two pages and another on none. Each game (by its Stake slug) is kept once, from the first page it is on,
-    # and the pages are read again (at most twice) if fewer games came back than the list holds.
+    # up on two pages and another on none. Each game (by its Stake slug) is kept once, from the first page it is on.
+    # If fewer games came back than the list holds, the pages are read again (at most twice) and only the missing ones
+    # are added. Starting over each time instead still left a game out now and then (21 Dec 2026: Circle Of Life).
+    $seen = @{}; $sum = @{}
     for ($try = 1; $try -le 3; $try++) {
-        $seen = @{}; $sum = @{}; $offset = 0; $total = $null
+        $offset = 0; $total = $null
         do {
             $res = Invoke-Json -Uri "https://bonushunt.gg/api/public/provider-analytics/games?$q&window=$w&sort=bets&desc=1&offset=$offset&limit=100"
             if ($null -eq $total) { $total = [int]$res.total }

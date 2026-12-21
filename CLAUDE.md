@@ -36,6 +36,19 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - If no computer with the Claude app is on during the day, that day is missed, and Spindex's 30-day totals can't
     be filled in later.
   - A nightly cloud check at 22:00 local time sends a phone notification saying whether today's Spindex reading is in.
+  - What its pages hold (checked 21 Dec 2026 in the built-in browser). Exact numbers are in the page's own data
+    (`self.__next_f`), rounded only on screen:
+    - /providers: all 1,341 studios with 30-day plays (760 have any). /providers/hacksaw-gaming: all 280 Hacksaw games
+      with 30-day plays and release dates. /slot-demos: the 500 biggest games of all studios, 76% of all plays.
+    - Only game pages have a Daily Plays chart: the 30 full days up to yesterday, adding up to the 30-day total. A
+      day can also be worked out without it: today's 30-day total, minus yesterday's, plus the day that dropped out
+      (matched on Le Gift Grabber, 18–21 Dec). So each chart needs reading only once.
+  - Spindex holds almost nothing from Stake: about 0.11% of its spins (21 Dec 2026). Hacksaw games only Stake has,
+    such as Wanted Salvation, and the Stake Engine studios both show that rate; a typical Hacksaw game shows 3.7%. So
+    Stake is at most about 8% of Spindex's plays (4% of Hacksaw's), and the two sources cover different casinos.
+  - Spindex and Stake agree on which Hacksaw games rise or fall over 7 days (correlation 0.66, 17 games that were out
+    all month), not over one day (0.14). On 12 Dec 2026 Spindex probably missed part of the day: plays fell about 40%
+    while Stake's rose 8%.
 - **Kept by hand** (the user chose on 14 Dec 2026 to leave these manual):
   - data/manual/quarterly.csv: add each Hacksaw report. The next is the 2026 year-end report, around Feb 2027.
   - data/manual/events.csv
@@ -114,7 +127,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     only Stake, and Engine games run mainly on Stake. The gap is then 29 × s (s = Stake's share of Hacksaw's play at
     the nine casinos, not measurable) and only closes at s ≈ 3.4%. Other causes: Spindex lists at most 100 providers
     (18 Engine studios of about 1,900); its sampling method is not published. Never state the gap as all Spindex's
-    fault.
+    fault. Measured on 21 Dec 2026: Spindex catches the same 0.11% of Stake's spins for Engine studios as for
+    Hacksaw's Stake-only games, so the comparison itself explains the gap, as the user argued. The box still says it
+    doesn't: correct it.
   - Numbered event markers explain themselves on hover or tap; a key line under the tiles says what markers and
     quarter lines are (the user couldn't tell).
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
@@ -165,9 +180,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   Hacksaw game's Stake spins (last 24 h, 7 d, 30 d; rolling windows, not calendar days) once a day from 06:00 UTC to
   data/bonushunt-games.csv, from 18 Dec 2026. The 29 days before a game's first reading are a rough estimate drawn
   dotted (estimateBefore in docs/index.html); nothing estimated is saved. Spindex's button says 17 crypto casinos.
-- **Bonushunt fill-in test (16–21 Dec 2026):** .github/workflows/bonushunt-fill-test.yml reads Bonushunt every 30
-  minutes and writes to the branch bonushunt-fill-test (fill.csv, summary.md), to find how many hours after a UTC
-  day ends its figures are final; 16, 17 and 18 Dec were final within 4.9 hours, so
-  the collector's wait went from 15 to 8 hours on 19 Dec. Delete the workflow and
-  tools/bonushunt_fill_test.py once the result is in.
+- **Bonushunt tests (16–21 Dec 2026, finished; results on the branch bonushunt-fill-test):** read every 30 minutes,
+  16 to 20 Dec were each final 3.5 to 4.9 hours after their end, so the collector's wait went from 15 to 8 hours on
+  19 Dec. Per game, every game came back in 74 of 77 readings for 24 hours, 77 for 7 days and 76 for 30 days, and
+  the games added up to the studio's total within 1.9% (24 hours) or 0.15% (7 and 30 days).
 - **Later:** a nowcasting regression of the signals against Hacksaw's reported revenue, once Q1 2027 is reported.

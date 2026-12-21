@@ -9,8 +9,8 @@
 #
 # Bonushunt fills a UTC day in over several hours after it ends. Read 2 hours after its end, 14 Dec 2026 held under
 # 1% of its bets; 13 Dec, read 15 hours after its end, was complete, and read the same again later.
-# A test reading it all day long (tools/bonushunt_fill_test.py) saw 16, 17 and 18 Dec 2026 last change 3.7, 4.9 and
-# 3.7 hours after their end, so the wait went from 15 to 8 hours on 19 Dec. So:
+# A test reading it every 30 minutes (results: branch bonushunt-fill-test) saw 16 to 20 Dec 2026 last change 3.5 to 4.9
+# hours after their end; the wait went from 15 to 8 hours on 19 Dec. So:
 # - a day is saved only once it ended $LagHours ago;
 # - each request reads the newest $Reread saved days again, in case they grew; older saved days keep their values;
 # - a saved day with under a quarter of the usual bets (the median of the 7 saved days before it) was cut short: it
