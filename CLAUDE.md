@@ -26,11 +26,14 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - webrank: Tranco ranks
   - crypto: the Bitcoin price from CoinGecko
   - spindex_paste: turns the Spindex paste files into data
-- **Spindex** (spindex.net) can't be read by scripts, because it sits behind a Cloudflare managed challenge.
+  - spindex_per_day: plays per single day, worked out from the exact 30-day totals (data/manual/spindex-daily.csv)
+- **Spindex** (spindex.net) can't be read by scripts from outside a browser: it sits behind a Cloudflare managed challenge.
   - A Claude scheduled task, `spindex-daily`, reads it in the Claude app's built-in browser once a day: 12:00 on the
     Windows PC, 13:00 on the Mac.
-  - It writes the page text to data/manual/spindex-paste.txt (PC) or spindex-paste-mac.txt (Mac) and pushes. GitHub
-    parses it.
+  - Since 21 Dec 2026 it opens three pages and runs one read-only line of code in each, which the user approved. The
+    app saves the result on the computer, and tools/spindex_read.py turns that into data/manual/spindex-paste.txt (PC)
+    or spindex-paste-mac.txt (Mac), so no number is retyped. It pushes that file and GitHub parses it. Up to 21 Dec the
+    readings were copied from the page text and are rounded ("7.1M").
   - Instructions: agent/spindex-daily.md. Mac setup: agent/mac-setup.md. Whichever computer runs second sees that
     day's reading and stops.
   - If no computer with the Claude app is on during the day, that day is missed, and Spindex's 30-day totals can't
@@ -43,11 +46,22 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     - Only game pages have a Daily Plays chart: the 30 full days up to yesterday, adding up to the 30-day total. A
       day can also be worked out without it: today's 30-day total, minus yesterday's, plus the day that dropped out
       (matched on Le Gift Grabber, 18–21 Dec). So each chart needs reading only once.
+    - /providers is always live. Studio and game pages are saved copies, up to an hour old, or days old when nobody has
+      visited; the first visit gets the old copy and starts a new one, which shows about an hour later. So compare a
+      studio's games with its total on /providers. A few game pages show another game's chart (Floating Dragon).
   - Spindex holds very little from Stake: roughly 0.1% of its spins (worked out 21 Dec 2026). Wanted Salvation, which
     only Stake has (SlotCatalog), shows 0.11%; HACKED Hand of Anubis about 0.07% before the other casinos got it on
     9 Dec; the Stake Engine studios at least 0.11% (18 of about 1,900 counted). A typical Hacksaw game shows 3.7%. So
     roughly 8% of Spindex's plays, and 4% of Hacksaw's, come from Stake: the two sources cover different casinos.
     About ten more Hacksaw games show 0.05–0.24% and look Stake-only, but that isn't confirmed.
+  - **Plays per day (built 21 Dec 2026, "option 4", chosen by the user).** Code in the open Spindex page read the chart
+    of every game with 300 or more plays in 30 days from the 200 largest studios, one page every 2 seconds, which the
+    user approved for that one job only. The charts are in data/manual/spindex-charts/ (never delete them);
+    tools/spindex_first_days.py turned them into the first 30 days of data/manual/spindex-daily.csv, from 21 Nov 2026.
+    From then on spindex_per_day.ps1 adds a day per reading.
+    - The base of the per-day percentages is every studio on Spindex, not the 20 largest as in the 30-day charts.
+    - If a day's reading is missed, the next one splits the missing days evenly and marks them (`split_day`). After
+      more than four weeks without a reading the charts have to be read again.
   - Spindex and Stake agree on which Hacksaw games rise or fall over 7 days (correlation 0.66, 17 games that were out
     all month), not over one day (0.14). On 12 Dec 2026 Spindex probably missed part of the day: plays fell about 40%
     while Stake's rose 8%.

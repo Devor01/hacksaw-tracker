@@ -8,6 +8,11 @@
 #   - how many casinos Spindex tracks, from its methodology page: "CASINOS | 9"
 #     -> data/manual/spindex.csv, metric casinos_tracked, series Spindex. When Spindex adds a casino its play counts
 #     jump for every studio at once; this is how the dashboard tells that apart from real growth.
+#   - the plays of every studio on Spindex together, from the daily task: "TOTAL | 760 | 42020988" (studios, plays)
+#     -> data/manual/spindex.csv, metric plays_30d_total, series "All studios"
+#   - a new game's plays per day, read from the chart on its own page: "DAY | Hacksaw Gaming | Le Bandit | 2026-12-22 | 15042.3"
+#     -> data/manual/spindex-daily.csv, metric game_plays_day (spindex_per_day.ps1 works out all other daily plays)
+# Lines starting with "ALL |" (every studio with its exact plays) are only kept in the raw copy.
 # Before its rows are saved, the paste's text is copied unchanged into data/manual/spindex-raw/, which only ever
 # gains files: every reading stays on record as it was read, so it can be read again if a parser bug turns up.
 # The text in data/manual/spindex-paste*.txt comes either from a person's copy-paste or from the daily
@@ -38,6 +43,8 @@ function Read-SpindexPaste([string]$Path) {
     $found = [ordered]@{}
     $releases = [ordered]@{}
     $casinos = $null
+    $total = $null
+    $gameDays = [ordered]@{}
     $blocks = New-Object System.Collections.ArrayList   # one per pasted game list
     $block = $null
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -49,6 +56,22 @@ function Read-SpindexPaste([string]$Path) {
             $casinos = New-Row $day 'spindex' 'casinos_tracked' 'Spindex' (ConvertFrom-Count $cas.Groups[1].Value)
             continue
         }
+
+        # All studios together: "TOTAL | 760 | 42020988".
+        $tot = [regex]::Match($line, '^TOTAL\s*\|\s*\d+\s*\|\s*(\d+)\s*$')
+        if ($tot.Success) {
+            $total = New-Row $day 'spindex' 'plays_30d_total' 'All studios' ([double]::Parse($tot.Groups[1].Value, $Inv))
+            continue
+        }
+
+        # A game's plays on one day: "DAY | Hacksaw Gaming | Le Bandit | 2026-12-22 | 15042.3".
+        $dp = [regex]::Match($line, '^DAY\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(\d{4}-\d\d-\d\d)\s*\|\s*([\d.]+)\s*$')
+        if ($dp.Success) {
+            $key = "$($dp.Groups[1].Value)|$($dp.Groups[2].Value)"
+            $gameDays["$key|$($dp.Groups[3].Value)"] = New-Row $dp.Groups[3].Value 'spindex' 'game_plays_day' $key ([double]::Parse($dp.Groups[4].Value, $Inv))
+            continue
+        }
+        if ($line -match '^ALL \|') { continue }
 
         # A release date from a game's own page: "RELEASED | Hacksaw Gaming | Throne of Gold: Hold & Win | Dec 22, 2026".
         $rel = [regex]::Match($line, '^RELEASED\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*$', 'IgnoreCase')
@@ -124,6 +147,7 @@ function Read-SpindexPaste([string]$Path) {
 
     $rows = @($found.Values)
     if ($casinos) { $rows += $casinos }
+    if ($total) { $rows += $total }
     $gameRows = @($games.Values) + @($ranks.Values) + @($releases.Values)
     if ($rows.Count -eq 0 -and $gameRows.Count -eq 0) {
         Write-Warning "spindex_paste: nothing recognised in $(Split-Path $Path -Leaf); is this a copy of spindex.net/providers or of a provider's page?"
@@ -139,6 +163,7 @@ function Read-SpindexPaste([string]$Path) {
     # Add-Rows reads each file back and throws if a row didn't land; then the paste is not emptied and is read again next run.
     if ($rows.Count -gt 0) { Add-Rows 'manual/spindex.csv' $rows -Upsert }
     if ($gameRows.Count -gt 0) { Add-Rows 'manual/spindex-games.csv' $gameRows -Upsert }
+    if ($gameDays.Count -gt 0) { Add-Rows 'manual/spindex-daily.csv' @($gameDays.Values) -Upsert }
     $casinoText = if ($casinos) { "$($casinos.value) casinos tracked" } else { 'no casino count' }
     Write-Host "  $(Split-Path $Path -Leaf): $($found.Count) providers, $($games.Count) games, $($ranks.Count) release ranks, $($releases.Count) release dates, $casinoText"
     Set-Content -Path $Path -Value '' -Encoding UTF8

@@ -44,17 +44,18 @@ Keys stay in GitHub's encrypted secrets; they are never written into the files.
 
 ## Daily: the Spindex reading
 
-Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. The task writes the page text into its computer's own paste file and pushes it: `data/manual/spindex-paste.txt` on the PC, `data/manual/spindex-paste-mac.txt` on the Mac. GitHub reads it exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
+Spindex's site turns scripts away with a Cloudflare bot check. So instead of GitHub, a scheduled task in the Claude desktop app reads it once a day in the app's own browser. Since 21 December 2026 it takes the exact numbers from the open pages, and a script (`tools/spindex_read.py`) puts them in the computer's own paste file, which the task pushes: `data/manual/spindex-paste.txt` on the PC, `data/manual/spindex-paste-mac.txt` on the Mac. GitHub reads it exactly like a paste by hand. The task's instructions are in `agent/spindex-daily.md`.
 
 - **What it reads, every day.**
-  - Providers pages 1 to 5: the 100 biggest studios. That includes Hacksaw and its OpenRGS studios.
-  - Hacksaw's game list twice: Most Played (the top 60 games) and New Releases (the newest 60).
-  - The release date of each new game, from its own Spindex page, once per game (at most 8 a day). Some casinos offer a game before its release date (early access). The dashboard's "Newest Hacksaw games" uses these dates to show every game out in the last 30 days, plus early-access ones, with no cap.
+  - The studio list: exact 30-day plays of every studio. The 100 biggest, which include Hacksaw and its OpenRGS studios, are saved by name, all of them together as one total, and the full list in the raw text.
+  - Hacksaw's own page: exact 30-day plays and the release date of every Hacksaw game. Some casinos offer a game before its release date (early access). The dashboard's new releases use these dates.
+  - The daily chart of each new game, from its own page, once per game (at most 8 a day).
   - How many casinos Spindex tracks, from its methodology page (9 in December 2026). When Spindex adds a casino, every studio's plays jump at once; the count shows when that's the reason.
 - **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
-- **Gaps.** Every Spindex number is a 30-day total, so a missed day loses little. Only a gap of more than 30 days can't be filled in later.
+- **Plays per day.** Spindex's totals cover 30 days. Plays on a single day are the new total minus the previous one, plus the plays of the day that dropped out. The first 30 days (21 November to 20 December 2026) come from the daily charts on Spindex's game pages, read once and kept in `data/manual/spindex-charts/`. The result is in `data/manual/spindex-daily.csv`.
+- **Gaps.** After a missed day, the next reading gives the missed days' plays only as a sum, which is split evenly between them and marked. A gap of more than four weeks can't be filled in later.
 
 ### Setting it up on the MacBook
 
