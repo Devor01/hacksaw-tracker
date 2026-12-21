@@ -43,9 +43,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     - Only game pages have a Daily Plays chart: the 30 full days up to yesterday, adding up to the 30-day total. A
       day can also be worked out without it: today's 30-day total, minus yesterday's, plus the day that dropped out
       (matched on Le Gift Grabber, 18–21 Dec). So each chart needs reading only once.
-  - Spindex holds almost nothing from Stake: about 0.11% of its spins (21 Dec 2026). Hacksaw games only Stake has,
-    such as Wanted Salvation, and the Stake Engine studios both show that rate; a typical Hacksaw game shows 3.7%. So
-    Stake is at most about 8% of Spindex's plays (4% of Hacksaw's), and the two sources cover different casinos.
+  - Spindex holds very little from Stake: roughly 0.1% of its spins (worked out 21 Dec 2026). Wanted Salvation, which
+    only Stake has (SlotCatalog), shows 0.11%; HACKED Hand of Anubis about 0.07% before the other casinos got it on
+    9 Dec; the Stake Engine studios at least 0.11% (18 of about 1,900 counted). A typical Hacksaw game shows 3.7%. So
+    roughly 8% of Spindex's plays, and 4% of Hacksaw's, come from Stake: the two sources cover different casinos.
+    About ten more Hacksaw games show 0.05–0.24% and look Stake-only, but that isn't confirmed.
   - Spindex and Stake agree on which Hacksaw games rise or fall over 7 days (correlation 0.66, 17 games that were out
     all month), not over one day (0.14). On 12 Dec 2026 Spindex probably missed part of the day: plays fell about 40%
     while Stake's rose 8%.
@@ -127,9 +129,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     only Stake, and Engine games run mainly on Stake. The gap is then 29 × s (s = Stake's share of Hacksaw's play at
     the nine casinos, not measurable) and only closes at s ≈ 3.4%. Other causes: Spindex lists at most 100 providers
     (18 Engine studios of about 1,900); its sampling method is not published. Never state the gap as all Spindex's
-    fault. Measured on 21 Dec 2026: Spindex catches the same 0.11% of Stake's spins for Engine studios as for
-    Hacksaw's Stake-only games, so the comparison itself explains the gap, as the user argued. The box still says it
-    doesn't: correct it.
+    fault. On 21 Dec 2026 Wanted Salvation, a Hacksaw game only Stake has, showed the same rate as Stake Engine
+    (0.11 per 100), which supports the user's argument that the comparison itself explains the gap. The box says it
+    doesn't. A rewrite was offered to the user on 21 Dec: change it only if they agree.
   - Numbered event markers explain themselves on hover or tap; a key line under the tiles says what markers and
     quarter lines are (the user couldn't tell).
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
