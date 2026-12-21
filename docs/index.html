@@ -948,10 +948,16 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       .filter(s => s.points.length);
     const xs = new Set(full.flatMap(s => s.points.map(p => p.x)));
     if (xs.size < 2) return firstReading(box, full.length ? full : series, opt);
-    const minX = Math.min(opt.minX ?? Infinity, ...xs), maxX = Math.max(...xs), span = (maxX - minX) / DAY; // minX: line up with other charts
+    // opt.under: the id of the chart right above. This one copies its time axis and plot edges, so a moment sits at the same place in both.
+    const up = opt.under && Chart.getChart(document.getElementById(opt.under));
+    const minX = Math.min(opt.minX ?? Infinity, up ? up.scales.x.min : Infinity, ...xs); // minX: line up with other charts
+    const maxX = Math.max(up ? up.scales.x.max : -Infinity, ...xs), span = (maxX - minX) / DAY;
     const ticks = timeTicks(minX, maxX, !opt.readings);
     const labelW = Math.max(...full.map(s => textW(s.name, F_LABEL) + 6 + textW(fmt(s.points[s.points.length - 1].y), F_VALUE))) + 36;
-    const ends = full.length <= 5 && box.clientWidth - labelW >= 380; // otherwise a legend above, so the plot keeps its width
+    const ends = up ? up.$right > 0 : full.length <= 5 && box.clientWidth - labelW >= 380; // otherwise a legend above, so the plot keeps its width
+    // Longer end labels than the chart above has room for: the canvas reaches into the card's margin, so the plot keeps the same right edge.
+    const right = !ends ? 12 : up ? up.$right + Math.max(0, Math.ceil(labelW - up.$right)) : labelW;
+    if (up && ends) box.style.marginRight = up.$right - right + 'px';
     if (!ends && (full.length > 1 || opt.legend)) {
       box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
         full.map(s => `<span>${s.dash && s.dash.length
@@ -966,7 +972,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         pointRadius: s.points.length <= 14 ? 4 : 0, pointHoverRadius: 5, pointHitRadius: 10,
         pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 })) },
       options: {
-        layout: { padding: { top: 30, right: ends ? labelW : 12 } },
+        layout: { padding: { top: 30, right } },
         interaction: { mode: 'sameDate', intersect: false },
         plugins: { tooltip: { enabled: false, external: externalTip } },
         scales: {
@@ -974,6 +980,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
                ticks: { callback: v => tickTime(v, span), maxRotation: 0, autoSkipPadding: 20, padding: 6 },
                grid: { display: false }, border: { color: css('--axis') } },
           y: { beginAtZero: !opt.noZero, grace: '14%', border: { display: false }, grid: { color: css('--grid') },
+               afterFit: axis => { if (up) axis.width = up.scales.y.width; },
                ticks: { maxTicksLimit: 6, padding: 10, callback: opt.tick || tickNum } }
         }
       },
@@ -981,6 +988,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     });
     chart.$tt = { fmt, val: opt.val, title: dp => (opt.readings ? fmtWhen(dp.parsed.x) : fmtDay(dp.parsed.x)) };
     chart.$tol = opt.readings ? 50 * 60000 : 0;
+    chart.$right = ends ? right : 0;
   }
 
   // One date so far: a big number for one series, or bars (biggest first) for several.
@@ -1695,11 +1703,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // Kick vs Twitch: each platform's percentage of the two combined.
   (function platformSplit() {
     const share = platformShare();
-    document.getElementById('plat-what').textContent = "Each platform's percentage of all slot stream viewers on Kick and Twitch combined. " + timing;
+    document.getElementById('plat-what').textContent = "Each platform's percentage of all slot stream viewers on Kick and Twitch combined. " + timing +
+      (share.length ? ` The lines start on ${fmtDay(share[0].x)}, with the first Twitch reading.` : '');
     lineChart('c-platshare', [
       { name: 'Kick', color: '--series-1', hourly: true, points: share.map(p => Object.assign({}, p, { y: 100 - p.y })) },
       { name: 'Twitch', color: '--series-2', hourly: true, points: share }
-    ], { fmt: fmtPct, tick: tickPct, readings: READINGS });
+    ], { fmt: fmtPct, tick: tickPct, readings: READINGS, under: 'c-streams' });
   })();
 
   // ---- context ------------------------------------------------------------------------
