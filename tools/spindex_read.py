@@ -205,7 +205,7 @@ def main():
             for k in sorted(d or {}):
                 out.append(f'DAY | {OWN} | {r[0]} | {k} | {d[k]:.1f}')
     if len(sys.argv) > 3 and re.fullmatch(r'\d{1,3}', sys.argv[3]):
-        out.append(f'CASINOS | {sys.argv[3]}')
+        out.append(f'CASINOS LISTED | {sys.argv[3]}')
     for r in studios:                                      # not turned into rows, but kept in the raw archive
         out.append('ALL | ' + ' | '.join(r))
     text = '\n'.join(out) + '\n'

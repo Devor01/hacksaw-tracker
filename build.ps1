@@ -1,10 +1,13 @@
 # Rolls every data file up to one value per series per day and writes docs/data.js for the dashboard.
-# Kick and Twitch are read every 3 hours. For them the single readings of the last $RawDays days are kept too
-# (rt = minutes since 1970 UTC, rv = values), so the dashboard can draw every reading.
+# Kick and Twitch are read every 3 hours. For them every single reading is kept too (rt = minutes since 1970 UTC,
+# rv = values), so the dashboard can draw every reading.
 . (Join-Path $PSScriptRoot 'lib/common.ps1')
 
 $RawSources = @('kick', 'twitch')
-$RawDays = 21
+# Saved in data/ but not used by the dashboard, so left out of its file, which would otherwise grow by megabytes a year.
+$NotShown = @('spindex|plays_30d', 'spindex|plays_30d_total', 'spindex|game_plays_30d', 'spindex|casinos_tracked')
+# Of these the dashboard uses only the first value (for the estimated days before it) and the newest one.
+$FirstAndNewest = @('bonushunt|spins_7d', 'bonushunt|spins_30d')
 # Twitch readings before this time read the wrong "Slots" category (see config.json twitch._note). They stay in
 # data/twitch.csv but are left out here, so no chart shows them.
 $twitchFrom = (Get-TrackerConfig).twitch.showFrom
@@ -25,6 +28,7 @@ $agg = @{}
 foreach ($f in $files) {
     foreach ($r in (Import-Csv -Path $f.FullName)) {
         if (-not $r.time -or -not $r.value) { continue }
+        if ($NotShown -contains "$($r.source)|$($r.metric)") { continue }
         if ($r.source -eq 'twitch' -and $twitchFrom -and [string]::CompareOrdinal($r.time, $twitchFrom) -lt 0) { continue }
         $v = 0.0
         if (-not [double]::TryParse($r.value, [System.Globalization.NumberStyles]::Float, $Inv, [ref]$v)) { continue }
@@ -44,7 +48,9 @@ foreach ($f in $files) {
 
 $series = foreach ($key in ($agg.Keys | Sort-Object)) {
     $a = $agg[$key]
-    $points = foreach ($day in ($a.days.Keys | Sort-Object)) {
+    $dayList = @($a.days.Keys | Sort-Object)
+    if ($dayList.Count -gt 2 -and $FirstAndNewest -contains "$($a.source)|$($a.metric)") { $dayList = @($dayList[0], $dayList[-1]) }
+    $points = foreach ($day in $dayList) {
         $sc = $a.days[$day]
         $pt = [ordered]@{ d = $day; v = [math]::Round($sc[0] / $sc[1], 4) }
         if ($sc[1] -gt 1) { $pt.n = $sc[1] }   # readings behind the average; the dashboard skips Kick/Twitch days that are still filling
@@ -52,8 +58,7 @@ $series = foreach ($key in ($agg.Keys | Sort-Object)) {
     }
     $s = [ordered]@{ source = $a.source; metric = $a.metric; series = $a.series; points = @($points) }
     if ($a.raw.Count -gt 0) {
-        $from = ($a.raw | Measure-Object -Property t -Maximum).Maximum - $RawDays * 1440
-        $keep = @($a.raw | Where-Object { $_.t -gt $from } | Sort-Object t)
+        $keep = @($a.raw | Sort-Object t)
         $s.rt = @($keep | ForEach-Object { $_.t })
         $s.rv = @($keep | ForEach-Object { $_.v })
     }

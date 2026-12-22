@@ -11,18 +11,18 @@ Almost everything runs on GitHub's servers every 3 hours, with your computers of
 
 | Source | What | How | Needs |
 |---|---|---|---|
-| Spindex | Share of slot plays on 9 crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits, Winna), with Hacksaw's own games and its OpenRGS studios kept apart; 30-day plays of each Hacksaw game | Daily, by a scheduled task in the Claude app (see below) | The Claude app open on one of your computers |
+| Spindex | Slot plays per day on 17 crypto casinos (`spindexCasinos` in `config.json`), as numbers and as shares, with Hacksaw's own games and its OpenRGS studios kept apart; plays per day of each Hacksaw game | Daily, by a scheduled task in the Claude app (see below) | The Claude app open on one of your computers |
 | Bonushunt | Money bet on Stake's slots and what the house kept, per day, for all slots, Hacksaw, Pragmatic, Nolimit and the Stake Engine studios together. From Stake's own game statistics, with history back to 1 Oct 2026 | Automatic, once a day ([bonushunt.gg](https://bonushunt.gg/provider-analytics) public API; its terms allow personal tracking) | Nothing |
 | Kick API | Slots & Casino viewers, by stream language, and as a share of all Kick viewing | Automatic | Kick developer keys |
 | Twitch API | Slots + Virtual Casino viewers (Twitch allows only licensed gambling sites), read by Twitch's fixed category ids. Readings from before 14 Dec 2026 picked up the wrong "Slots" category: they stay in `data/twitch.csv` but the dashboard leaves them out (`twitch.showFrom` in `config.json`) | Automatic | Twitch developer keys (optional) |
 | Tranco | Web popularity rank of crypto casino sites | Automatic | Nothing |
 | CoinGecko | Bitcoin price, as a control | Automatic | Nothing |
-| Hacksaw reports | Quarterly revenue; and, to check Spindex against, the GGR split by game, the top 10 games' share and the rounds-played index | Manual: `data/manual/quarterly.csv` | Nothing |
-| Events | Regulation changes, company news; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
+| Hacksaw reports | Quarterly revenue; and, to check Spindex against, the GGR split by game, the top 10 games' share and the growth in rounds played | Manual: `data/manual/quarterly.csv` | Nothing |
+| Events | Regulation changes, company news, casino promotions; drawn as numbered dashed lines on every chart | Manual: `data/manual/events.csv` | Nothing |
 
 Spindex agreed to automated collection in December 2026. Its site blocks scripts, though, so GitHub's servers can't read it. Instead, a daily task in the Claude app reads it; see below. If Spindex ever provides a key or a data file that scripts can reach, GitHub can take this over too.
 
-**What Spindex's numbers are.** Spindex records bets from the public bet feeds of those 9 casinos ([its method page](https://spindex.net/methodology)). A "play" is one bet, whatever its size, so a 20-cent spin counts the same as a $1,000 one. Licensed casinos aren't covered, so studios that sell mostly to them look small here. Public feeds leave some bets out, and Spindex says coverage shifts when a casino's feed changes, so a sudden jump for every provider at once is more likely a feed change than real play.
+**What Spindex's numbers are.** Spindex records bets from the public bet feeds of 17 crypto casinos (counted on its page of Hacksaw's most played game on 22 December 2026; [its method page](https://spindex.net/methodology) still names 9). It records very little of the play at Stake: about 1 in 900 of the spins Stake itself counts, which is only about 8% of all the plays Spindex records. So Spindex mostly describes the other casinos, and Bonushunt's figures describe Stake. A "play" is one bet, whatever its size, so a 20-cent spin counts the same as a $1,000 one. Licensed casinos aren't covered, so studios that sell mostly to them look small here. Public feeds leave some bets out, and Spindex says coverage shifts when a casino's feed changes, so a sudden jump for every provider at once is more likely a feed change than real play.
 
 **Where the data is kept.** Every run adds its readings to the files in `data/` and commits them, so the full history lives in this repository, not on any PC or in any chat. Saved data is never lost, checked three ways:
 - **When a row is saved,** the file is read back. If any row didn't land, the run stops there, and a Spindex reading stays in its paste file to be read again.
@@ -51,7 +51,7 @@ Spindex's site turns scripts away with a Cloudflare bot check. So instead of Git
   - The studio list: exact 30-day plays of every studio. The 100 biggest, which include Hacksaw and its OpenRGS studios, are saved by name, all of them together as one total, and the full list in the raw text.
   - Hacksaw's own page: exact 30-day plays and the release date of every Hacksaw game. Some casinos offer a game before its release date (early access). The dashboard's new releases use these dates.
   - The daily chart of each new game, from its own page, once per game (at most 8 a day).
-  - How many casinos Spindex tracks, from its methodology page (9 in December 2026). When Spindex adds a casino, every studio's plays jump at once; the count shows when that's the reason.
+  - How many casinos Spindex covers, from the page of Wanted Dead or a Wild (17 in December 2026). When Spindex adds a casino, every studio's plays jump at once; the count shows when that's the reason.
 - **When.** Daily at 12:00 on the PC and 13:00 on the Mac, on whichever computer has the Claude app open. If the app was closed at noon, the task runs the next time it opens. A computer that finds today's reading already in the repository stops without opening Spindex, so two computers never read the same day twice.
 - **Cost.** Each run is a short Claude session and counts toward your Claude usage.
 - **Bot check.** If Spindex shows a bot check ("Verify you are human"), the task stops without clicking it, and that day is skipped.
@@ -83,26 +83,29 @@ That run saves every tracked studio's and every Hacksaw game's exact 30-day play
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
 
-`stakeEngine` lists the studios that publish through Stake's Engine (Stake's platform for small studios, about 1,900 of them). The share-over-time chart adds them up as one line. The list was taken from bonushunt.gg, which marks every studio whose games run on Engine, matched against Spindex's top 100 providers on 14 Dec 2026. A new Engine studio that climbs into Spindex's top 100 needs adding.
+`stakeEngine` lists the studios that publish through Stake's Engine (Stake's platform for small studios, more than 2,000 of them). The dashboard always adds them up as one. The list was taken from bonushunt.gg, which marks every studio whose games run on Engine, matched against Spindex's top 100 providers on 14 Dec 2026. A new Engine studio that climbs into Spindex's top 100 needs adding.
 
 ## Checking Spindex against Hacksaw's reports
 
 The dashboard's last card puts Spindex next to what Hacksaw itself reports each quarter:
-- **How GGR splits across its games** (game 1, games 2–5, games 6–10, the rest), against the same split of Spindex's plays. For a whole quarter, Spindex readings 30 days apart are added up, so no day counts twice and games are ranked over the quarter, as in the report.
-- **Growth in average daily rounds played,** which the report gives as an index, against Hacksaw's plays per day on Spindex. Both are shown as the change on the quarter before.
+- **How GGR splits across its games** (game 1, games 2–5, games 6–10, the rest), against the same split of Spindex's plays. For a whole quarter, Spindex's plays per day are added up and games are ranked over the quarter, as in the report.
+- **Growth in average daily rounds played,** against Hacksaw's plays per day on Spindex, its spins per day at Stake and its revenue. All are shown as the change on the quarter before.
 
-Plays aren't GGR, since bet sizes differ by game, and Spindex covers only 9 crypto casinos, so the two won't match exactly. What matters is whether the gap holds steady. Spindex's exact readings start on 21 December 2026 (plays per day from 21 November 2026), so they cover only part of Q4 2026; Q1 2027 is the first full quarter.
+Plays aren't GGR, since bet sizes differ by game, and Spindex covers only 17 crypto casinos, so the two won't match exactly. What matters is whether the gap holds steady. Spindex's exact readings start on 21 December 2026 (plays per day from 21 November 2026), so they cover only part of Q4 2026; Q1 2027 is the first full quarter.
 
-**After each report,** add its figures to `data/manual/quarterly.csv`, dated the quarter's last day. Claude can do this from the PDF.
+**After each report,** add its figures to `data/manual/quarterly.csv`, dated the quarter's last day, and the dates of the next reports to `reportDates` in `config.json`. Claude can do this from the PDF. The table under Sources on the dashboard says when the next report is due, and when one is out but not entered yet.
+- `revenue_meur`, series `Hacksaw`: the quarter's revenue in millions of euros.
 - `ggr_share_pct`, series `Game 1`, `Games 2-5`, `Games 6-10` and `Other`: the "GGR per game title" chart.
 - `top10_ggr_share_pct`, series `Hacksaw`: the top 10 games' share of GGR, from the text, for example "43% (57)". The figure in brackets is the same quarter a year earlier.
-- `rounds_per_day_index`, series `Hacksaw`: every quarter in the "Average daily number of rounds played (indexed)" chart. First check that the quarters already saved still have the same values. If they don't, Hacksaw has rebased the index: save the new values under another series name instead of mixing the two.
+- `rounds_per_day_yoy_pct`, series `Hacksaw`: how much more rounds were played per day than in the same quarter a year earlier, from the text, in percent. The dashboard works out the change on the quarter before from it and marks it ≈.
+- `rounds_per_day_12m_index`, series `Hacksaw`: the "Average daily number of rounds played (indexed)" chart. Since the Q1 2026 report it shows the average of the last 12 months. First check that the quarters already saved still have the same values. If they don't, Hacksaw has rebased the index: save the new values under another series name.
+- `rounds_per_day_index`, series `Hacksaw`: the same chart in the reports up to 2025, when it showed single quarters (Q1 2024 to Q4 2025). Never mix it with the 12-month one.
 
-The 2025 year-end report's figures are in. In that report, the index chart gives +38% for Q4 2025 on Q4 2024, while the text says +36%. The chart's figures are saved as printed.
+Everything up to the Q3 2026 report is in. In the 2025 year-end report, the index chart gives +38% for Q4 2025 on Q4 2024, while the text says +36%. The chart's figures are saved as printed.
 
 ## Adding things
 
-- **A number by hand** (regulator statistics, a peer's quarterly results): add a line to `data/manual/quarterly.csv` in the format `date,source,metric,series,value`, e.g. `2026-09-30,ukgc,online_slots_ggy_gbp_m,UK,123.4`. It shows up in the "Latest values" table; ask Claude to add a chart for it.
+- **A number by hand** (regulator statistics, a peer's quarterly results): add a line to `data/manual/quarterly.csv` in the format `date,source,metric,series,value`, e.g. `2026-09-30,ukgc,online_slots_ggy_gbp_m,UK,123.4`. Ask Claude to add a chart for it.
 - **An event:** add a line to `data/manual/events.csv`: `date,region,channel,event,url`, where channel is `regulated`, `crypto` or `company`.
 - **A new automatic source:** add a script to `collectors/` that writes rows with the same five columns (`time,source,metric,series,value`) to its own file in `data/`. `run.ps1` runs every script in that folder; one failing does not stop the others.
 
@@ -113,7 +116,7 @@ Run `powershell -ExecutionPolicy Bypass -File tools/serve.ps1` and open http://l
 ## Files
 
 - `run.ps1`: runs all collectors, then `build.ps1`
-- `build.ps1`: rolls the data up to one value per series per day (plus every Kick and Twitch reading of the last 3 weeks) and writes `docs/data.js`
+- `build.ps1`: rolls the data up to one value per series per day (plus every single Kick and Twitch reading), leaves out what the dashboard doesn't use, and writes `docs/data.js`
 - `collectors/`: one script per source
 - `data/`: collected data (`data/manual/` is typed in by hand)
 - `docs/index.html`: the dashboard

@@ -17,6 +17,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - run.ps1 runs every collector (one failing doesn't stop the others). Then build.ps1 rolls data/*.csv up into
     docs/data.js, and the bot commits data/ and docs/ as "data update".
   - Never commit a docs/data.js you built yourself.
+  - build.ps1 leaves out what the page doesn't use (`$NotShown`) and keeps only the first and newest value of some
+    metrics (`$FirstAndNewest`). If the page starts to use such a metric, take it off the list there.
 - **Collectors** (PowerShell; GitHub runs PowerShell 7 on Ubuntu):
   - kick: Slots & Casino viewers, by language, and a share of all Kick viewers
   - twitch: Slots plus Virtual Casino, by fixed category id
@@ -51,7 +53,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
       studio's games with its total on /providers. A few game pages show another game's chart (Floating Dragon).
   - Spindex holds very little from Stake: roughly 0.1% of its spins (worked out 21 Dec 2026). Wanted Salvation, which
     only Stake has (SlotCatalog), shows 0.11%; HACKED Hand of Anubis about 0.07% before the other casinos got it on
-    9 Dec; the Stake Engine studios at least 0.11% (18 of about 1,900 counted). A typical Hacksaw game shows 3.7%. So
+    9 Dec; the Stake Engine studios at least 0.11% (18 of more than 2,000 counted). A typical Hacksaw game shows 3.7%. So
     roughly 8% of Spindex's plays, and 4% of Hacksaw's, come from Stake: the two sources cover different casinos.
     About ten more Hacksaw games show 0.05–0.24% and look Stake-only, but that isn't confirmed.
   - **Plays per day (built 21 Dec 2026, "option 4", chosen by the user).** Code in the open Spindex page read the chart
@@ -77,10 +79,16 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     all month), not over one day (0.14). On 12 Dec 2026 Spindex probably missed part of the day: plays fell about 40%
     while Stake's rose 8%.
 - **Kept by hand** (the user chose on 14 Dec 2026 to leave these manual):
-  - data/manual/quarterly.csv: add each Hacksaw report. The next is the 2026 year-end report, around Feb 2027.
+  - data/manual/quarterly.csv: add each Hacksaw report (README, "After each report"). Next: Q4 2026 on 16 Feb 2027,
+    Q1 2027 on 27 Apr 2027 (config.json `reportDates`). The table under Sources says when a report is out but not
+    entered: on 22 Dec 2026 the game split, top 10 share and rounds of three reports turned out to be missing.
   - data/manual/events.csv
+  - config.json `spindexCasinos`: the 17 casinos on Spindex's page of Wanted Dead or a Wild (22 Dec 2026). The daily
+    task reads their number there (metric casinos_listed); the 9 on its methodology page (casinos_tracked, 21 and 22 Dec) is
+    out of date and isn't shown.
   - config.json `stakeEngine`: the Engine studios in Spindex's top 100, as of 14 Dec 2026
-  - config.json `openRgs` / `openRgsLeft`
+  - config.json `openRgs` / `openRgsLeft`. Hacksaw's Q3 2026 report counts twelve studios that have released games; one
+    from before 2025 is still unidentified. Ace Roll was added on 22 Dec 2026.
 
 ## Rules that are not negotiable
 
@@ -121,8 +129,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - Charts must be big and readable:
   - tall charts, names at line ends, one tile per entity for very different sizes
   - no small, cluttered charts
-- Before changing the site's look, show previews with made-up data, labelled "Not real data" and using made-up names.
-  Never commit previews, and delete them once the user picks.
+- Don't hand the user design samples or choices (22 Dec 2026: they aren't a designer, and samples don't help). Decide, build
+  it well, and look at it yourself in a local preview, on desktop and phone width. Never commit previews or made-up data.
+- "Dynamic" means it must not need another fix as data adds up: test charts with odd cases and with months of made-up data.
 - Claude usage is limited. Anything that can run on GitHub should run there, not in a Claude task.
 
 ## Working from a Mac
@@ -144,21 +153,21 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Summary: a "Latest" line with figures only, and 6 tiles: Hacksaw spins and amount wagered a day at Stake,
     Hacksaw % of Stake slot spins, Hacksaw % of Spindex plays, all Stake slot spins a day, revenue.
   - One chart per idea in view; everything else (per-studio and per-game tiles, latest bar charts, OpenRGS, stream
-    languages, slots' share of Kick, Bitcoin, events, raw data) in "Show …" fold-outs. Fold-outs start open and
+    languages, slots' share of Kick, events) in "Show …" fold-outs. Fold-outs start open and
     close after drawing, so their charts get full width.
   - Stake shares: one chart with buttons, Spins / Amount wagered and Including / Excluding Stake Engine.
   - Streaming market share shows both Kick and Twitch as percentages.
   - Web ranks removed (the user found them uninformative); the collector still runs.
-  - Spindex's Stake Engine figures carry a yellow box, "Stake Engine figures from Spindex are not reliable", that
-    opens on click to the full explanation (16 Dec 2026), worked out from the data at each build: Spindex plays per
-    100 of Stake's own spins, over the same 30 days (14 Dec: Hacksaw 2.9, Pragmatic 1.4, Nolimit 3.5, Engine 0.10).
-    The user pointed out that part of the gap is the comparison itself: Spindex covers nine casinos, Stake's count
-    only Stake, and Engine games run mainly on Stake. The gap is then 29 × s (s = Stake's share of Hacksaw's play at
-    the nine casinos, not measurable) and only closes at s ≈ 3.4%. Other causes: Spindex lists at most 100 providers
-    (18 Engine studios of about 1,900); its sampling method is not published. Never state the gap as all Spindex's
-    fault. On 21 Dec 2026 Wanted Salvation, a Hacksaw game only Stake has, showed the same rate as Stake Engine
-    (0.11 per 100), which supports the user's argument that the comparison itself explains the gap. The box says it
-    doesn't. A rewrite was offered to the user on 21 Dec: change it only if they agree.
+  - Spindex's Stake Engine figures carry a yellow box, "Spindex records very little of the play at Stake, so its Stake
+    Engine figures are far too low", that opens on click to the full explanation, worked out from the data at each build.
+    Rewritten on 22 Dec 2026: the user had been right since 16 Dec that the comparison itself explains the gap. Spindex records
+    about 1 in 900 of Stake's spins; the other studios' plays come from its 16 other casinos, and Engine games run
+    almost only at Stake. Proof in the box: Wanted Salvation, a Hacksaw game only Stake has, shows the same rate (0.12
+    per 100 against 0.11). Not Spindex's fault, so never call its figures unreliable.
+  - Every change in the tiles is against the same weekday a week earlier (22 Dec 2026). Before, the Stake ones were
+    against 30 days earlier: a Monday against a Saturday, and Saturdays run about 21% above average.
+  - Sources starts with a table of what is saved, its newest day and when more comes (22 Dec 2026). It replaced "Show the
+    latest value of every series", a list of over 2,000 rows.
   - Numbered event markers explain themselves on hover or tap; a key line under the tiles says what markers and
     quarter lines are (the user couldn't tell).
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
@@ -170,15 +179,19 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - New releases are blue for their first 30 days, then get their own look for good.
   - A game outside the top 20 (cut from 30 on 18 Dec 2026) turns grey on its 7th day out and leaves the chart on its 30th.
   - Freed looks are reused oldest first. A game that comes back gets its old look if it's still free.
-  - Names on the right: the 10 most played (asked 15 Dec 2026), the new releases and the games that left the top 20. Lines start at a game's first reading and the scale
-    reaches down to 1/100 of the 20th game, so a newcomer's climb shows.
+  - Every game is named at the end of its line. The ten most played and the new releases are drawn in front; the others are
+    fainter until picked (22 Dec 2026). Lines start at a game's first reading and the scale reaches down to 1/100 of the
+    20th game, so a newcomer's climb shows.
+  - The scale is worked out from the data at each load (22 Dec 2026; on the logarithmic one nearly every line hung in
+    the top third): 70% of a value's height comes from how many drawn points lie below it, 30% from its logarithm
+    (spreadOut). The user asked that it never needs fixing by hand. Never smooth the data instead.
   - The ranked list and the one-chart-per-game fold under it show the top 50 (LIST_N, asked 18 Dec 2026).
   - Wording: a game "left the top 20" on a date; an early-access game is "due" on its release date. "Out" meant both
     and confused the user.
 - **The aim is prediction, not market share alone** (15 Dec 2026). The user wants an early read on Hacksaw's revenue
   and health, and wants Claude to suggest what serves that, not only build what was asked. Share can fall while
   Hacksaw still grows, so the page also shows the real numbers behind the shares:
-  - Hacksaw section: each studio's 30-day Spindex plays in real numbers (not % change, the user asked 15 Dec),
+  - Hacksaw section: each studio's Spindex plays per day in real numbers (not % change, the user asked 15 Dec),
     Stake Engine studios included.
   - A "Hacksaw at Stake, month by month" card was removed on 15 Dec: the user didn't understand it.
 - **Hacksaw at Stake in three charts** (15 Dec 2026, now the Hacksaw section): spins a day (are players still there),
@@ -188,9 +201,10 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Stake Engine counts in every share view** (15 Dec 2026): the user sees Engine as the major disrupting force. It is
   one bar, line or tile in Spindex's shares and in Stake's shares of money and of spins; the overview tile and the "Latest"
   line use Hacksaw's percentage of all Stake slot spins. Keep the charts that leave Engine out as well.
-  - Market growth starts with the whole market: Stake's spins and money a day, and Spindex's top 20 added up.
-  - The reports table has a "Stake (spins)" column: Hacksaw's spins a day at Stake against the quarter before. The
-    first value comes with Q1 2027.
+  - Market growth starts with the whole market: Stake's spins and money a day, and all studios on Spindex.
+  - The reports table sets revenue and rounds a day from the reports beside Spindex's plays a day and Stake's spins a day,
+    each as the change on the quarter before. The first Stake value comes with Q1 2027. From 2026 on Hacksaw prints
+    rounds only as growth on a year earlier, so the change on the quarter before is worked out (≈, within about 1 pp).
 - **Twitch** reads categories by fixed id since 14 Dec 2026 16:29 UTC: Slots 498566, Virtual Casino 29452.
   - The earlier lookup by name picked up a near-empty "Slots" category.
   - Readings before `twitch.showFrom` stay in data/twitch.csv but aren't shown. The user asked for no event marker.
@@ -204,6 +218,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   The Stake Engine studios are also one line in the Spindex per-day share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.
+  - The two streaming charts share one hover line, with a dot on every line in both (linkHover, asked 22 Dec 2026). The
+    second copies the first one's time axis and plot edges, so a moment sits at the same place in both.
+- **Charts that would fill up as days add up** (top 20, streaming) open on their newest days once the history no longer fits at a
+  readable width, with a slider under them back to the first day (slideHistory, 22 Dec 2026). Nothing is averaged or left
+  out. Other charts always show the whole history.
 - **Games section: Spindex / Bonushunt switch (18 Dec 2026).** Both game cards (new releases, top 20) exist twice; the
   Bonushunt copy's ids end in -bh, and gameCharts(S) draws either. Bonushunt: collectors/bonushunt_games.ps1 saves every
   Hacksaw game's Stake spins (last 24 h, 7 d, 30 d; rolling windows, not calendar days) once a day from 06:00 UTC to

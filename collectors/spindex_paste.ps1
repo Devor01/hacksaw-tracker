@@ -5,9 +5,10 @@
 #   - release dates read from the games' own pages, one line each:
 #     "RELEASED | Hacksaw Gaming | Throne of Gold: Hold & Win | Dec 22, 2026" (or "none" when the page shows no date)
 #     -> data/manual/spindex-games.csv, metric game_release_date, value yyyymmdd (0 = the page shows none)
-#   - how many casinos Spindex tracks, from its methodology page: "CASINOS | 9"
-#     -> data/manual/spindex.csv, metric casinos_tracked, series Spindex. When Spindex adds a casino its play counts
-#     jump for every studio at once; this is how the dashboard tells that apart from real growth.
+#   - how many casinos Spindex covers, from the page of Hacksaw's most played game: "CASINOS LISTED | 17"
+#     -> data/manual/spindex.csv, metric casinos_listed, series Spindex. When Spindex adds a casino its play counts
+#     jump for every studio at once; this is how the dashboard tells that apart from real growth. Readings up to
+#     22 Dec 2026 have "CASINOS | 9", the out-of-date count on its methodology page, kept apart as casinos_tracked.
 #   - the plays of every studio on Spindex together, from the daily task: "TOTAL | 760 | 42020988" (studios, plays)
 #     -> data/manual/spindex.csv, metric plays_30d_total, series "All studios"
 #   - a new game's plays per day, read from the chart on its own page: "DAY | Hacksaw Gaming | Le Bandit | 2026-12-22 | 15042.3"
@@ -50,10 +51,11 @@ function Read-SpindexPaste([string]$Path) {
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
 
-        # How many casinos Spindex tracks: "CASINOS | 9".
-        $cas = [regex]::Match($line, '^CASINOS\s*\|\s*([\d,]+)\s*$', 'IgnoreCase')
+        # How many casinos Spindex covers: "CASINOS LISTED | 17" (or, in older readings, "CASINOS | 9").
+        $cas = [regex]::Match($line, '^CASINOS( LISTED)?\s*\|\s*([\d,]+)\s*$', 'IgnoreCase')
         if ($cas.Success) {
-            $casinos = New-Row $day 'spindex' 'casinos_tracked' 'Spindex' (ConvertFrom-Count $cas.Groups[1].Value)
+            $casinoMetric = if ($cas.Groups[1].Success) { 'casinos_listed' } else { 'casinos_tracked' }
+            $casinos = New-Row $day 'spindex' $casinoMetric 'Spindex' (ConvertFrom-Count $cas.Groups[2].Value)
             continue
         }
 
@@ -164,7 +166,7 @@ function Read-SpindexPaste([string]$Path) {
     if ($rows.Count -gt 0) { Add-Rows 'manual/spindex.csv' $rows -Upsert }
     if ($gameRows.Count -gt 0) { Add-Rows 'manual/spindex-games.csv' $gameRows -Upsert }
     if ($gameDays.Count -gt 0) { Add-Rows 'manual/spindex-daily.csv' @($gameDays.Values) -Upsert }
-    $casinoText = if ($casinos) { "$($casinos.value) casinos tracked" } else { 'no casino count' }
+    $casinoText = if ($casinos) { "$($casinos.value) casinos" } else { 'no casino count' }
     Write-Host "  $(Split-Path $Path -Leaf): $($found.Count) providers, $($games.Count) games, $($ranks.Count) release ranks, $($releases.Count) release dates, $casinoText"
     Set-Content -Path $Path -Value '' -Encoding UTF8
 }
