@@ -149,6 +149,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 
 - **Design.** The page uses the dark design ("design 2", picked 14 Dec 2026). The palette passes the dataviz checks
   on the card colour #121821.
+- **Real data is always a solid line** (the owner, 22 Dec 2026: striped lines on real data "look really bad"). Dotted means an
+  estimate, only the Stake days before 18 Dec 2026. Tell series apart by colour, never by stripes: COLORS (26, for games) and
+  BH_STUDIOS in docs/index.html. Report figures beside daily data are wide bands. Event and quarter markers stay dashed.
+- **The page refreshes an old copy of itself** (stayCurrent, 22 Dec 2026): on opening and on coming back to the tab it compares
+  its own last-modified with the site's and reloads once, keeping the place, buttons and fold-outs.
 - **Layout (rebuilt 16 Dec 2026 from a preview the user approved).** The user found the page hard to read. Now:
   - Sections: Summary, Hacksaw, Market share, Market size, Games, Reports, Sources. Plain names, never questions
     ("Is Hacksaw growing?" was rejected).
@@ -175,12 +180,12 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - No verdicts ("Steady", "Watch") and no text on what the data means. Descriptions say what each chart is and
     isn't (source, coverage, limits) in plain, professional language for outside readers. Titles say whose data it
     is ("Hacksaw games at Stake: …", "All slots at Stake: …"); "percentage" in chart titles, not "share".
-- **Most played games over time** uses colour option B (picked 14 Dec 2026). The colours come from replaying every
+- **Most played games over time** (colours: option B of 14 Dec 2026, changed 22 Dec 2026). The colours come from replaying every
   daily reading, so a colour follows the game, never its rank:
-  - Every game keeps its own colour and line style.
-  - New releases are blue for their first 30 days, then get their own look for good.
+  - Every game keeps its own solid colour, the same one in the Spindex and the Stake chart where one is free.
+  - New releases (first 30 days) are marked NEW and drawn in front. They are no longer blue: solid blues look too much alike.
   - A game outside the top 20 (cut from 30 on 18 Dec 2026) turns grey on its 7th day out and leaves the chart on its 30th.
-  - Freed looks are reused oldest first. A game that comes back gets its old look if it's still free.
+  - Freed colours are reused oldest first. A game that comes back gets its old colour if it's still free.
   - Every game is named at the end of its line. The ten most played and the new releases are drawn in front; the others are
     fainter until picked (22 Dec 2026). Lines start at a game's first reading and the scale reaches down to 1/100 of the
     20th game, so a newcomer's climb shows.
@@ -216,7 +221,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Stake share chart (18 Dec 2026):** the 10 largest studios at Stake by spins, with all Engine studios as one (config
   bonushunt.studios, 11 names, read 4 per request), plus 'Everyone else' (all slots minus every tracked studio). Each view
   has a ranked list of the newest day under it; the per-studio fold-out has every tracked studio and everyone else.
-  Order and line styles: BH_STUDIOS in docs/index.html.
+  Order and colours: BH_STUDIOS in docs/index.html.
   The Stake Engine studios are also one line in the Spindex per-day share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.

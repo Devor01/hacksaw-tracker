@@ -14,6 +14,7 @@
     --grid: #1e2835; --axis: #2f3d50; --border: #243042;
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+    --series-9: #d0f00c; --series-10: #29f7bf; --series-11: #fd9ae6; --series-12: #4bd2ff;
     --neutral: #5f6b7a; --up: #53c556; --down: #eb6263;
     --shadow: none;
     --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -219,7 +220,7 @@
   <div class="grid">
     <section class="card wide" id="stake-card">
       <h3>Percentage of Stake's slot activity, by studio</h3>
-      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point is one day (UTC). The studios shown are the 10 largest at Stake by spins, with all Stake Engine studios counted as one (more than 2,000 small studios that release their games through Stake's own platform, almost only at Stake). Everyone else is all other studios together. Dashed lines only tell studios with the same colour apart.</p>
+      <p class="what">Each studio's percentage of all spins, or of the total amount wagered, on Stake's slots. Each point is one day (UTC). The studios shown are the 10 largest at Stake by spins, with all Stake Engine studios counted as one (more than 2,000 small studios that release their games through Stake's own platform, almost only at Stake). Everyone else is all other studios together.</p>
       <div class="toggles" id="stake-toggles">
         <div role="group" aria-label="Measure"><button type="button" data-m="bets" aria-pressed="true">Spins</button><button type="button" data-m="wagered_usd" aria-pressed="false">Amount wagered</button></div>
         <div role="group" aria-label="Stake Engine"><button type="button" data-e="0" aria-pressed="true">Including Stake Engine</button><button type="button" data-e="1" aria-pressed="false">Excluding Stake Engine</button></div>
@@ -323,7 +324,7 @@
     </section>
     <section class="card wide" id="topgame-tiles-card-day">
       <h3 class="topn-title">Top 20 games over time</h3>
-      <p class="what">Plays per day (UTC) for Hacksaw's 20 most played games on the newest day, at the crypto casinos Spindex covers. Each line starts on the game's first day with plays, so a game that has just entered the top 20 shows how it got there. New releases are blue. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
+      <p class="what">Plays per day (UTC) for Hacksaw's 20 most played games on the newest day, at the crypto casinos Spindex covers. Each line starts on the game's first day with plays, so a game that has just entered the top 20 shows how it got there. Games released in the last 30 days are marked NEW. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
       <div class="chart tall"><canvas id="c-topgames-all-day" role="img" aria-label="Plays per day of Hacksaw's top 20 games"></canvas></div>
       <div class="empty" hidden>This chart starts with the second day.</div>
       <details class="fold" open id="topgame-card-day"><summary>Show the latest top 50 as a ranked list</summary>
@@ -349,7 +350,7 @@
     </section>
     <section class="card wide" id="topgame-tiles-card-bh">
       <h3 class="topn-title">Top 20 games over time</h3>
-      <p class="what">Spins at Stake for Hacksaw's 20 most played games there (Bonushunt, from Stake's own game statistics). One reading a day, around 07:30 UTC, covers the 24 hours before it. The readings start on 18 December 2026; the dotted part of each line before that is a rough estimate (see the note under the chart). New releases are blue; games out of the top 20 for seven days or more are grey. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
+      <p class="what">Spins at Stake for Hacksaw's 20 most played games there (Bonushunt, from Stake's own game statistics). One reading a day, around 07:30 UTC, covers the 24 hours before it. The readings start on 18 December 2026; the dotted part of each line before that is a rough estimate (see the note under the chart). Games released in the last 30 days are marked NEW; games out of the top 20 for seven days or more are grey. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
       <div class="chart tall"><canvas id="c-topgames-all-bh" role="img" aria-label="Spins at Stake in the last 24 hours of Hacksaw's top 20 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
       <details class="fold" open id="topgame-card-bh"><summary>Show the latest top 50 as a ranked list</summary>
@@ -384,7 +385,7 @@
       </table></div>
       <p class="caption" id="report-notes"></p>
       <details class="fold" open><summary>Show the split by game rank over time</summary>
-        <p class="caption">Percentage of Hacksaw's total from its #1 game, games 2–5, games 6–10 and all others: Spindex plays on each day (solid lines) and report revenue for each quarter (dashed lines).</p>
+        <p class="caption">Percentage of Hacksaw's total from its #1 game, games 2–5, games 6–10 and all others: Spindex plays on each day (thin lines) and report revenue for each quarter (wide bands).</p>
         <div class="chart"><canvas id="c-split" role="img" aria-label="Percentage of Hacksaw's plays and revenue by game rank, Spindex and Hacksaw's reports"></canvas></div>
         <div class="empty" hidden>No Spindex game readings or report figures yet.</div>
       </details>
@@ -657,9 +658,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // The studios tracked from Bonushunt, in the order of the Stake share chart, with their line style. 'Everyone else' is
   // all slots minus every tracked studio (a studio without a row on a day counts as 0 that day).
   const BH_STUDIOS = [
-    ['Stake Engine', '--series-6', [], 'Stake Engine studios'], ['Pragmatic Play', '--series-3', []], ['Hacksaw Gaming', '--series-1', []],
-    ['Nolimit City', '--series-4', []], ['PG Soft', '--series-2', []], ['Games Global', '--series-5', []], ['Endorphina', '--series-7', []],
-    ['EGT', '--series-8', []], ['Penguin King', '--series-2', [6, 4]], ['BGaming', '--series-5', [6, 4]], ['Novomatic', '--series-7', [6, 4]]
+    ['Stake Engine', '--series-6', 'Stake Engine studios'], ['Pragmatic Play', '--series-3'], ['Hacksaw Gaming', '--series-1'],
+    ['Nolimit City', '--series-4'], ['PG Soft', '--series-2'], ['Games Global', '--series-12'], ['Endorphina', '--series-7'],
+    ['EGT', '--series-11'], ['Penguin King', '--series-9'], ['BGaming', '--series-5'], ['Novomatic', '--series-10']
   ];
   const bhOthers = metric => {
     const all = bhMap('All slots', metric), parts = BH_STUDIOS.map(([n]) => bhMap(n, metric));
@@ -1084,14 +1085,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (up && ends) box.style.marginRight = up.$right - right + 'px';
     if (!ends && (full.length > 1 || opt.legend)) {
       box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
-        full.map(s => `<span>${s.dash && s.dash.length
-          ? `<svg width="18" height="10" aria-hidden="true" style="margin-right:6px;vertical-align:middle"><line x1="1" y1="5" x2="17" y2="5" stroke="${css(s.color)}" stroke-width="2.5" stroke-dasharray="${s.dash.map(d => d / 2).join(' ')}"/></svg>`
-          : `<i style="background:${css(s.color)}"></i>`}${esc(s.name)}</span>`).join('') + '</div>');
+        full.map(s => `<span><i style="background:${css(s.color)}"></i>${esc(s.name)}</span>`).join('') + '</div>');
     }
     const chart = new Chart(canvas, {
       type: 'line',
       data: { datasets: full.map(s => ({
-        label: s.name, data: s.points, borderColor: css(s.color), backgroundColor: css(s.color), borderDash: s.dash || [],
+        label: s.name, data: s.points, borderColor: css(s.color), backgroundColor: css(s.color),
         borderWidth: s.width || 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0, spanGaps: true,
         pointRadius: s.points.length <= 14 ? 4 : 0, pointHoverRadius: 5, pointHitRadius: 10,
         pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 })) },
@@ -1419,8 +1418,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     // Each view: one line per tracked studio plus 'Everyone else', and under it the newest day as a ranked list.
     for (const m of ['bets', 'wagered_usd']) for (const ex of [false, true]) {
       const lines = BH_STUDIOS.filter(([n]) => !(ex && n === 'Stake Engine'))
-        .map(([n, c, dash, label]) => ({ name: label || n, color: c, dash, width: n === 'Hacksaw Gaming' ? 2.75 : 2, points: stakeShare(n, ex, m) }))
-        .concat([{ name: 'Everyone else', color: '--neutral', dash: [2, 3], points: stakeShare(bhOthers, ex, m) }]);
+        .map(([n, c, label]) => ({ name: label || n, color: c, width: n === 'Hacksaw Gaming' ? 2.75 : 2, points: stakeShare(n, ex, m) }))
+        .concat([{ name: 'Everyone else', color: '--neutral', points: stakeShare(bhOthers, ex, m) }]);
       lineChart(`c-ss-${m}-${ex ? 1 : 0}`, lines, { fmt: fmtShare, tick: tickPct });
       const rank = document.getElementById(`c-ssr-${m}-${ex ? 1 : 0}`), x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
       const rows = lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean)
@@ -1479,7 +1478,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const sets = [
       ['All slots at Stake', m => bhMap('All slots', m), '--text-secondary'],
       ['Excluding Stake Engine', m => bhMinus(bhMap('All slots', m), bhMap('Stake Engine', m)), '--text-secondary'],
-      ...BH_STUDIOS.map(([n, c, , label]) => [label || n, m => bhMap(n, m), c]),
+      ...BH_STUDIOS.map(([n, c, label]) => [label || n, m => bhMap(n, m), c]),
       ['Everyone else', bhOthers, '--neutral']
     ];
     const fill = (boxId, metric, fmt, prefix) => miniTiles(boxId, sets.map(([name, mapFor, color]) => {
@@ -1508,6 +1507,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
   // ---- games --------------------------------------------------------------------------
   // Drawn once per source (Spindex and Bonushunt), into the matching copy of the Games cards (ids end in S.sfx).
+  // One solid colour per game in the top 20 charts, picked by a search for the largest distance between any two of them on the card
+  // colour, the most different ones first (closest pair 0.105 in OKLab; the seven colours used before were as close as 0.065). A
+  // striped line means an estimate, never a game (asked 22 Dec 2026). More than 20, so a game just out of the top 20 keeps its own.
+  const COLORS = ['#1983ca', '#e9f01a', '#e2233f', '#fd77f8', '#7ee1fc', '#428731', '#f49f1e', '#43c01a', '#ce2f9f', '#a864fd', '#d9b6fa', '#ba630e', '#52f674',
+    '#f8a4a2', '#21d1af', '#fad68d', '#a69c13', '#98fecb', '#ff609c', '#fd704d', '#9196f7', '#a7ce65', '#7a61be', '#c776c2', '#29b9f2', '#3764f3'];
+  const gameColor = new Map(); // game name -> its colour, shared by the Spindex and the Stake chart
   function gameCharts(S) {
     const { games, sfx, unit } = S, $g = id => document.getElementById(id + sfx);
     const newCanvas = $g('c-newgames'), topCanvas = $g('c-topgames');
@@ -1564,9 +1569,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
     // The whole top 20 (TOP_N) in one chart, plus games that dropped out in the last 30 days, on the scale spreadOut makes
     // from the data (asked 22 Dec 2026). Colours follow the game, never its rank, and come from replaying every daily
-    // reading in order (option B, picked on 14 Dec 2026):
-    // - a game gets a colour when it enters the top 20 and keeps it while it's in; a new release gets a blue for its
-    //   first 30 days, then a colour of its own for good;
+    // reading in order (asked 14 Dec 2026):
+    // - a game gets a colour when it enters the top 20 and keeps it while it's in; new releases are marked NEW, not blue: with
+    //   solid lines only, several shades of blue look too much alike (22 Dec 2026);
     // - outside the top 20 it keeps its colour for 7 days, so a game wobbling around 20th doesn't flicker; then it
     //   turns grey, and after 30 days outside it leaves the chart (its numbers stay saved);
     // - a colour given up goes to the next game that needs one, the one given up longest ago first, and a game that
@@ -1577,37 +1582,38 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       if (pasteDates.length < 2) return showEmpty(box);
       const rankAt = x => games.filter(g => at(g, x) > 0).sort((a, b) => at(b, x) - at(a, x));
       const nowRank = new Map(rankAt(lastX).map((g, i) => [g.key, i + 1]));
-      const HUES = [2, 3, 4, 5, 6, 7, 8].map(i => css('--series-' + i)); // blue is kept for new releases
-      const DASHES = [[], [10, 5], [4, 4], [1.5, 4], [12, 4, 2, 4]];
-      const BLUES = ['#338ced', '#6aabf1', '#9dc8f7', '#1b64be']; // blue steps that pass the palette checks on the card colour
-      const free = [...Array(HUES.length * DASHES.length).keys()], freeBlue = [...Array(BLUES.length * 2).keys()];
+      // A game already coloured in the other source's chart gets the same colour here where it can: those colours are handed out last.
+      const nameKey = g => g.name.toLowerCase().replace(/[^a-z0-9]/g, ''), claimed = new Set(gameColor.values());
+      const free = [...COLORS.keys()].sort((a, b) => claimed.has(a) - claimed.has(b));
       const st = new Map();
-      const take = s => { const i = free.indexOf(s.prev); s.look = (i >= 0 ? free.splice(i, 1)[0] : free.shift()) ?? null; s.prev = s.look; };
-      const giveUp = s => { if (s.look != null) free.push(s.look); if (s.blue != null) freeBlue.push(s.blue); s.look = s.blue = null; };
+      const giveUp = s => { if (s.look != null) free.push(s.look); s.look = null; };
+      const take = s => {
+        if (!free.length) giveUp([...st.values()].filter(o => o.look != null && o.outSince != null).sort((a, b) => a.outSince - b.outSince)[0]); // out the longest
+        const i = free.indexOf(s.prev);
+        s.look = s.prev = i >= 0 ? free.splice(i, 1)[0] : free.shift();
+      };
       // Colours and drop-outs replay the real readings only: an estimated day's ranking is a guess. A game's own estimated
       // days are left out, not the whole day (a new game brings estimates for days on which the others were read).
       for (const x of pasteDates.filter(x => games.some(g => real(g, x)))) {
-        const fresh = new Set(newestAt(x)), top = rankAt(x).filter(g => real(g, x)).slice(0, TOP_N), inTop = new Set(top.map(g => g.key));
+        const top = rankAt(x).filter(g => real(g, x)).slice(0, TOP_N), inTop = new Set(top.map(g => g.key));
+        for (const [key, s] of st) if (s.on && !inTop.has(key) && s.outSince == null) s.outSince = x;
         for (const g of top) {
           let s = st.get(g.key);
-          if (!s) st.set(g.key, s = { on: false, outSince: null, look: null, blue: null, prev: null });
+          if (!s) st.set(g.key, s = { on: false, outSince: null, look: null, prev: gameColor.get(nameKey(g)) ?? null });
           s.on = true; s.outSince = null;
-          if (s.look == null && s.blue == null) { if (fresh.has(g.key) && freeBlue.length) s.blue = freeBlue.shift(); else take(s); }
         }
+        top.map(g => st.get(g.key)).filter(s => s.look == null).sort((a, b) => (a.prev == null) - (b.prev == null)).forEach(take);
         for (const [key, s] of st) {
           if (!s.on || inTop.has(key)) continue;
-          if (s.outSince == null) s.outSince = x;
           if (x - s.outSince >= 6 * DAY) giveUp(s);   // the 7th day outside: grey
           if (x - s.outSince >= 29 * DAY) s.on = false; // the 30th day outside: off the chart
         }
-        for (const [key, s] of st) if (s.blue != null && !fresh.has(key)) { freeBlue.push(s.blue); s.blue = null; take(s); }
       }
-      const styleOf = s => (s.blue != null ? { color: BLUES[s.blue % BLUES.length], dash: s.blue >= BLUES.length ? [7, 4] : [], w: 2.25, fresh: true }
-        : s.look != null ? { color: HUES[s.look % HUES.length], dash: DASHES[Math.floor(s.look / HUES.length)], w: 1.75 }
-        : { color: css('--neutral'), dash: [], w: 1.25, grey: true });
-      const list = [...st].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s), r: nowRank.get(key) || Infinity }))
+      const styleOf = (s, fresh) => (s.look != null ? { color: COLORS[s.look], w: fresh ? 2.25 : 2, fresh } : { color: css('--neutral'), w: 1.25, grey: true });
+      const list = [...st].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s, isNew.has(key)), r: nowRank.get(key) || Infinity }))
         .filter(e => !S.perDay || e.r <= TOP_N) // per day the top 20 changes too often to keep the games that left it
         .sort((a, b) => (a.sty.grey ? 1 : 0) - (b.sty.grey ? 1 : 0) || a.r - b.r);
+      for (const e of list) if (e.s.look != null && !gameColor.has(nameKey(e.g))) gameColor.set(nameKey(e.g), e.s.look);
       const outside = list.filter(e => e.r > TOP_N).length;
       // One point per daily reading from the game's first to its last; a reading it is missing from breaks the line.
       const line = g => pasteDates.filter(x => x >= g.pts[0].x && x <= g.pts[g.pts.length - 1].x)
@@ -1628,10 +1634,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const fade = (c, a) => (/^#[0-9a-f]{6}$/i.test(c) ? `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${a})` : c);
       const datasets = list.map(({ g, sty, r }) => {
         const data = line(g), front = r <= 10 || !!sty.fresh, order = sty.fresh ? 1 : front ? 2 : sty.grey ? 4 : 3;
-        const est = x => g.est && g.est.has(x), color = front || sty.grey ? sty.color : fade(sty.color, 0.42), w = front ? sty.w + 0.5 : sty.w;
+        const est = x => g.est && g.est.has(x), color = front || sty.grey ? sty.color : fade(sty.color, 0.5), w = front ? sty.w + 0.5 : sty.w;
         return { label: g.name, data, $full: sty.color, $color: color, $w: w, $front: front, $order: order, order,
           segment: { borderDash: c => (est(c.p0.parsed.x) || est(c.p1.parsed.x) ? [2, 3] : undefined) },
-          borderColor: color, backgroundColor: sty.color, borderWidth: w, borderDash: sty.dash, borderJoinStyle: 'round', borderCapStyle: 'round',
+          borderColor: color, backgroundColor: sty.color, borderWidth: w, borderJoinStyle: 'round', borderCapStyle: 'round',
           tension: 0, spanGaps: false, pointRadius: data.filter(p => p.y != null).length === 1 ? 3 : 0, pointHoverRadius: 5, pointHitRadius: 6,
           pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 };
       });
@@ -1664,13 +1670,14 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         }
       };
       box.insertAdjacentHTML('beforebegin', '<div class="legend chips">' +
-        (list.some(e => e.sty.fresh) ? `<span><i style="background:linear-gradient(90deg,${BLUES.join(',')})"></i>Blue: new releases, their first 30 days (a different blue or dash for each)</span>` : '') +
-        `<span><i style="background:linear-gradient(90deg,${HUES.slice(0, 4).join(',')})"></i>Other colours: older games, each with its own colour and line</span>` +
+        `<span><i style="background:linear-gradient(90deg,${COLORS.slice(0, 6).join(',')})"></i>Each game has its own colour</span>` +
+        (list.some(e => e.sty.fresh) ? '<span><span class="tag">NEW</span>&nbsp; Released in the last 30 days, or early access</span>' : '') +
+        (S.perDay ? '' : `<span><svg width="26" height="10" aria-hidden="true" style="margin-right:7px"><line x1="1" y1="5" x2="25" y2="5" stroke="${css('--text-secondary')}" stroke-width="2" stroke-dasharray="2 3"/></svg>Dotted: estimate, not a reading</span>`) +
         (S.perDay ? '' : `<span><i style="background:${css('--neutral')}"></i>Grey: left the top 20 a week or more ago (off the chart after 30 days)</span>`) + '</div>');
       // Every game is named at the end of its line, with its newest number, pushed apart so the names don't overlap; the picked
       // game's name stands out. The list under the chart names them too. Narrow screen: list only.
-      const tags = list.map(e => ({ name: fitText(e.g.name, 150, F_VALUE), val: fmtNum(e.g.pts[e.g.pts.length - 1].y) }));
-      const labelW = Math.max(...tags.map(q => textW(q.name, F_VALUE) + 6 + textW(q.val, F_VALUE))) + 44, roomy = box.clientWidth - labelW >= 380;
+      const F_NEW = '700 10.5px ' + FONT, tags = list.map(e => ({ name: fitText(e.g.name, 150, F_VALUE), val: fmtNum(e.g.pts[e.g.pts.length - 1].y), fresh: !!e.sty.fresh }));
+      const labelW = Math.max(...tags.map(q => textW(q.name, F_VALUE) + 6 + textW(q.val, F_VALUE) + (q.fresh ? 8 + textW('NEW', F_NEW) : 0))) + 44, roomy = box.clientWidth - labelW >= 380;
       const endLabels = {
         id: 'endLabels',
         afterDatasetsDraw(chart) {
@@ -1687,9 +1694,11 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
             ctx.globalAlpha = picked < 0 || picked === i ? 1 : 0.35;
             ctx.strokeStyle = sty.color;
             if (ex >= a.right - 2) { ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ex + 3, want); ctx.lineTo(a.right + 13, y); ctx.stroke(); } // ties the name to its line
-            ctx.lineWidth = 2.5; ctx.setLineDash(sty.dash); ctx.beginPath(); ctx.moveTo(a.right + 14, y); ctx.lineTo(a.right + 34, y); ctx.stroke(); ctx.setLineDash([]);
+            ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.right + 14, y); ctx.lineTo(a.right + 34, y); ctx.stroke();
             ctx.fillStyle = css(datasets[i].$front || picked === i ? '--text-primary' : '--text-secondary'); ctx.fillText(q.name, a.right + 40, y);
-            ctx.fillStyle = css('--text-secondary'); ctx.fillText(val, a.right + 46 + ctx.measureText(q.name).width, y);
+            const vx = a.right + 46 + ctx.measureText(q.name).width;
+            ctx.fillStyle = css('--text-secondary'); ctx.fillText(val, vx, y);
+            if (q.fresh) { const nx = vx + ctx.measureText(val).width + 8; ctx.font = F_NEW; ctx.fillStyle = '#6aabf1'; ctx.fillText('NEW', nx, y); ctx.font = F_VALUE; }
           }
           ctx.restore();
         }
@@ -1718,7 +1727,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
           w ? whenLong(w) : ''].filter(Boolean).join(' · ');
       } };
       // The list under the chart: place, line, name, and the newest number or, for a game outside the top 20, since when.
-      const swatch = sty => `<svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="${sty.color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${sty.dash.join(' ')}"/></svg>`;
+      const swatch = sty => `<svg width="26" height="10" aria-hidden="true"><line x1="2" y1="5" x2="24" y2="5" stroke="${sty.color}" stroke-width="3" stroke-linecap="round"/></svg>`;
       const status = e => (e.r <= TOP_N ? `<span class="v">${fmtNum(at(e.g, lastX))}</span>` : `<span class="v left">left top 20 ${fmtShort(e.s.outSince)}</span>`);
       box.insertAdjacentHTML('afterend', `<div class="gamekey" id="topgames-key${sfx}">${list.map((e, i) =>
         `<div data-i="${i}"><span class="r">${isFinite(e.r) ? e.r : '–'}</span>${swatch(e.sty)}<span class="n" title="${esc(e.g.name)}">${esc(e.g.name)}</span>` +
@@ -1883,7 +1892,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     };
     const repQs = [...new Set(repSplit.flatMap(m => [...m.keys()]))].sort((a, b) => a - b);
 
-    // The chart: Spindex's split at every daily reading (solid), each report's split across its quarter (dashed).
+    // The chart: Spindex's split at every daily reading (thin line), each report's split across its quarter (wide band).
     if (!daily.length && !repQs.length) showEmpty(box);
     else {
       const xs = daily.map(d => d.x).concat(repQs, repQs.map(q => qNext(q) - 1));
@@ -1894,10 +1903,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         borderColor: css(b.color), backgroundColor: css(b.color), borderWidth: 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0,
         pointRadius: daily.length <= 14 ? 4 : 0, pointHoverRadius: 5, pointHitRadius: 10,
         pointBorderColor: css('--surface-1'), pointBorderWidth: 2, pointHoverBorderWidth: 2 })) : [];
-      const dashed = BUCKETS.flatMap((b, i) => repQs.filter(q => repSplit[i].has(q)).map(q => ({
+      const bands = BUCKETS.flatMap((b, i) => repQs.filter(q => repSplit[i].has(q)).map(q => ({
         label: b.name + ' (report)', $name: b.name, $report: true, $noEnd: true,
         data: [{ x: q, y: repSplit[i].get(q) }, { x: qNext(q) - 1, y: repSplit[i].get(q) }],
-        borderColor: css(b.color), backgroundColor: css(b.color), borderWidth: 2, borderDash: [7, 5], tension: 0,
+        borderColor: css(b.color) + '80', backgroundColor: css(b.color), borderWidth: 8, borderCapStyle: 'butt', order: 1, tension: 0,
         pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 8, pointBorderColor: css('--surface-1'), pointBorderWidth: 2 })));
       const last = daily[daily.length - 1];
       const labelW = last ? Math.max(...BUCKETS.map((b, i) => textW(b.name, F_LABEL) + 6 + textW(fmtPct(last.shares[i]), F_VALUE))) + 36 : 0;
@@ -1905,11 +1914,11 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const grey = css('--text-secondary');
       box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
         (daily.length ? `<span><i style="background:${grey}"></i>Spindex: percentage of Hacksaw's plays on each day</span>` : '') +
-        (repQs.length ? `<span><i style="background:repeating-linear-gradient(90deg, ${grey} 0 5px, transparent 5px 9px)"></i>Hacksaw's report: percentage of revenue in the quarter</span>` : '') +
+        (repQs.length ? `<span><i style="background:${grey};opacity:.55;height:8px"></i>Hacksaw's report: percentage of revenue in the quarter</span>` : '') +
         '</div>' + (ends ? '' : '<div class="legend chips">' + BUCKETS.map(b => `<span><i style="background:${css(b.color)}"></i>${esc(b.name)}</span>`).join('') + '</div>'));
       const chart = new Chart(canvas, {
         type: 'line',
-        data: { datasets: solid.concat(dashed) },
+        data: { datasets: solid.concat(bands) },
         options: {
           layout: { padding: { top: 30, right: ends ? labelW : 12 } },
           interaction: { mode: 'sameDate', intersect: false },
@@ -2016,6 +2025,38 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     d.open = false;
     d.addEventListener('toggle', () => { if (d.open) d.querySelectorAll('canvas').forEach(c => { const ch = Chart.getChart(c); if (ch) ch.resize(); }); });
   });
+
+  // Never show an old copy: browsers may keep this page for 10 minutes, and a tab left open doesn't update by itself. On opening and
+  // whenever the page comes back into view, it asks the site when the page last changed and reloads once if that is newer, with
+  // the same place, buttons and fold-outs.
+  (function stayCurrent() {
+    const mine = Date.parse(document.lastModified), KEEP = 'tracker-view', DONE = 'tracker-reloaded', folds = [...document.querySelectorAll('details.fold')];
+    let asked = 0;
+    try {
+      const v = JSON.parse(sessionStorage.getItem(KEEP));
+      sessionStorage.removeItem(KEEP);
+      if (v) {
+        v.buttons.forEach(q => { const b = document.querySelector(q); if (b) b.click(); });
+        v.open.forEach(i => { if (folds[i]) folds[i].open = true; });
+        requestAnimationFrame(() => scrollTo(0, v.y));
+      }
+    } catch (e) { /* no storage: it opens at the top */ }
+    const check = async () => {
+      if (document.hidden || Date.now() - asked < 60000) return;
+      asked = Date.now();
+      try {
+        const newest = (await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })).headers.get('last-modified');
+        if (!(Date.parse(newest) > mine + 1000) || sessionStorage.getItem(DONE) === newest) return;
+        sessionStorage.setItem(DONE, newest);
+        sessionStorage.setItem(KEEP, JSON.stringify({ y: scrollY, open: folds.flatMap((d, i) => (d.open ? [i] : [])),
+          buttons: [...document.querySelectorAll('.toggles button[aria-pressed="true"]')].map(b => `#${b.closest('.toggles').id} button` + [...b.attributes].filter(a => a.name.startsWith('data-')).map(a => `[${a.name}="${a.value}"]`).join('')) }));
+        location.reload();
+      } catch (e) { /* offline: keep what is shown */ }
+    };
+    document.addEventListener('visibilitychange', check);
+    addEventListener('focus', check); addEventListener('pageshow', check);
+    check();
+  })();
 })();
 </script>
 </body>
