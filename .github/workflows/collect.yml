@@ -29,6 +29,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main                # the newest data: a run that waited for another would otherwise start from the older commit that triggered it
 
       - name: Collect data and rebuild the dashboard
         shell: pwsh

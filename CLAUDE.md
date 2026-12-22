@@ -19,6 +19,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Never commit a docs/data.js you built yourself.
   - build.ps1 leaves out what the page doesn't use (`$NotShown`) and keeps only the first and newest value of some
     metrics (`$FirstAndNewest`). If the page starts to use such a metric, take it off the list there.
+  - Runs wait for each other (`concurrency: collect`), and each checks out the newest main (`ref: main`, 22 Dec 2026).
+    Without that a run that had waited started from the older commit that triggered it and could miss rows saved meanwhile.
 - **Collectors** (PowerShell; GitHub runs PowerShell 7 on Ubuntu):
   - kick: Slots & Casino viewers, by language, and a share of all Kick viewers
   - twitch: Slots plus Virtual Casino, by fixed category id
