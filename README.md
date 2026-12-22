@@ -77,9 +77,9 @@ The Mac's task runs daily at 13:00, an hour after the PC's. On days both compute
 4. Open https://spindex.net/providers/hacksaw-gaming and click **New Releases** (above the game list). Select all, copy, and paste it below the rest. Then click **Most Played** and do the same.
 5. Commit. A run starts by itself within a minute, and the reading is on the dashboard a minute or two after that.
 
-Once a week is enough: every Spindex number is a 30-day total, so each paste already covers the past month. Don't skip more than three weeks in a row, though. Spindex only shows the latest 30 days, so a gap of more than 30 days can't be filled in later.
+Read it every day: each reading adds one day of plays per day. Spindex only shows the latest 30 days, so a gap of more than 30 days can't be filled in later; missed days in between are split evenly.
 
-That run reads every provider's and every game's 30-day plays into `data/manual/spindex.csv` and `data/manual/spindex-games.csv` and empties the paste file. The New Releases list also records which games are newest. Shares are out of the 20 biggest providers' combined plays, so page 1 alone still updates the main share chart; the OpenRGS chart just skips that week.
+That run saves every tracked studio's and every Hacksaw game's exact 30-day plays to `data/manual/spindex.csv` and `data/manual/spindex-games.csv`, and `collectors/spindex_per_day.ps1` turns them into plays per day in `data/manual/spindex-daily.csv`. Every Spindex chart on the dashboard shows plays per day over the whole history (from 21 November 2026); percentages are out of every studio on Spindex. The studios saved are the 100 largest plus every studio `config.json` names (Hacksaw, OpenRGS, Stake Engine, the named competitors), however small.
 
 Which studios count as Hacksaw's own games and which as OpenRGS is set in `config.json`: `hacksawOwn`, `openRgs` (studios on OpenRGS now) and `openRgsLeft` (studios that left, with the date they left). When Hacksaw announces a new OpenRGS studio, add its name exactly as Spindex spells it.
 

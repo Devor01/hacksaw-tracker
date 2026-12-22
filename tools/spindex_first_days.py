@@ -95,12 +95,23 @@ def build(charts_path, totals_path, read_day):
     return window, studios, studio_days, every, game_days, own, why, daily
 
 
+def config_studios():
+    """Studio names config.json lists: Hacksaw, OpenRGS (now and left), Stake Engine and the named competitors."""
+    import json, os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config.json')
+    if not os.path.exists(path):
+        return set()
+    c = json.load(open(path, encoding='utf-8'))
+    return set(c.get('hacksawOwn', [])) | set(c.get('openRgs', [])) | set(c.get('openRgsLeft', {})) | set(c.get('stakeEngine', [])) | set(c.get('shareProviders', []))
+
+
 def main():
     charts, totals, out = sys.argv[1:4]
     read_day = dt.date.fromisoformat(re.search(r'\d{4}-\d\d-\d\d', totals.split('/')[-1])[0])
     window, studios, studio_days, every, game_days, own, why, daily = build(charts, totals, read_day)
     rows = []
-    top = sorted(studios, key=lambda s: -s[2])[:SAVED]
+    keep = config_studios()   # every studio config.json names is saved too, however small (OpenRGS, 22 Dec 2026)
+    top = [s for i, s in enumerate(sorted(studios, key=lambda s: -s[2])) if i < SAVED or s[0] in keep]
     for name, v in [(ALL, every)] + [(n, studio_days[n]) for n, _, _ in top]:
         rows += [(d.isoformat(), 'spindex', 'plays_day', name, x) for d, x in zip(window, v)]
     for name, slug, n in own:

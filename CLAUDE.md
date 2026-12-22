@@ -62,10 +62,15 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     - The rounded readings of 12–21 Dec 2026 were moved to data/archive/spindex-rounded/ on 22 Dec (the owner asked for
       the new data to replace them). data/manual/spindex.csv and spindex-games.csv start with the exact reading of
       21 Dec 2026 (taken in the browser that night, data/manual/spindex-charts/2026-12-21-totals.txt), so the
-      30-day charts start on 21 Dec and the per-day charts on 21 Nov.
+      per-day data starts on 21 Nov.
+    - Every Spindex chart shows plays per day over the whole history; no chart uses 30-day windows (asked 22 Dec
+      2026: those were only there because Spindex gives 30-day totals). The 30-day totals are still saved: the per-day
+      calculation needs them.
+    - The 100 largest studios plus every studio config.json names are saved (spindex_read.py, spindex_first_days.py), so
+      small OpenRGS studios have plays per day too.
     - New releases go by release date; a game without one counts as new when its first plays came in the last
       30 days (asked 22 Dec 2026). Spindex's newest-games order is no longer read.
-    - The base of the per-day percentages is every studio on Spindex, not the 20 largest as in the 30-day charts.
+    - The base of the percentages is every studio on Spindex.
     - If a day's reading is missed, the next one splits the missing days evenly and marks them (`split_day`). After
       more than four weeks without a reading the charts have to be read again.
   - Spindex and Stake agree on which Hacksaw games rise or fall over 7 days (correlation 0.66, 17 games that were out
@@ -196,7 +201,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   bonushunt.studios, 11 names, read 4 per request), plus 'Everyone else' (all slots minus every tracked studio). Each view
   has a ranked list of the newest day under it; the per-studio fold-out has every tracked studio and everyone else.
   Order and line styles: BH_STUDIOS in docs/index.html.
-  The Stake Engine studios are also one line in the main share chart.
+  The Stake Engine studios are also one line in the Spindex per-day share chart.
 - **Kick and Twitch charts show every reading** (about one every 3 hours), never daily averages instead: the owner wants
   all data shown. A daily-average line could be drawn on top later, without removing the readings.
 - **Games section: Spindex / Bonushunt switch (18 Dec 2026).** Both game cards (new releases, top 20) exist twice; the

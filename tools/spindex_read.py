@@ -152,12 +152,23 @@ def decode(fields, total, read_day):
     return {dates[0] + dt.timedelta(i): u * total / sum(up) for i, u in enumerate(up)}
 
 
+def config_studios():
+    """Studio names config.json lists: Hacksaw, OpenRGS (now and left), Stake Engine and the named competitors."""
+    path = os.path.join(ROOT, 'config.json')
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding='utf-8') as f:
+        c = json.load(f)
+    return set(c.get('hacksawOwn', [])) | set(c.get('openRgs', [])) | set(c.get('openRgsLeft', {})) | set(c.get('stakeEngine', [])) | set(c.get('shareProviders', []))
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in ('check', 'write'):
         sys.exit(__doc__)
     (stamp, studios), (_, games), charts = load()
     day = dt.date.fromisoformat(stamp[:10])
     known, tracked = history()
+    tracked |= config_studios()   # always save the studios config.json names, however small
     new = [r for r in games if known and f'{OWN}|{r[0]}' not in known and int(r[2]) >= 300]
     print(f'reading of {stamp}: {len(studios)} studios with {sum(int(r[3]) for r in studios):,} plays, {len(games)} Hacksaw games')
     if sys.argv[1] == 'check':
