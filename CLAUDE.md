@@ -59,6 +59,12 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     user approved for that one job only. The charts are in data/manual/spindex-charts/ (never delete them);
     tools/spindex_first_days.py turned them into the first 30 days of data/manual/spindex-daily.csv, from 21 Nov 2026.
     From then on spindex_per_day.ps1 adds a day per reading.
+    - The rounded readings of 12–21 Dec 2026 were moved to data/archive/spindex-rounded/ on 22 Dec (the owner asked for
+      the new data to replace them). data/manual/spindex.csv and spindex-games.csv start with the exact reading of
+      21 Dec 2026 (taken in the browser that night, data/manual/spindex-charts/2026-12-21-totals.txt), so the
+      30-day charts start on 21 Dec and the per-day charts on 21 Nov.
+    - New releases go by release date; a game without one counts as new when its first plays came in the last
+      30 days (asked 22 Dec 2026). Spindex's newest-games order is no longer read.
     - The base of the per-day percentages is every studio on Spindex, not the 20 largest as in the 30-day charts.
     - If a day's reading is missed, the next one splits the missing days evenly and marks them (`split_day`). After
       more than four weeks without a reading the charts have to be read again.
@@ -76,6 +82,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Data is append-only.**
   - Never delete, truncate or round rows in data/*.csv or data/manual/*.csv. data/manual/spindex-raw/ only gains files.
   - A value may change only when the same day is read again (upsert).
+  - Superseded data may be moved unchanged into data/archive/ (only when the owner asks; done once, 22 Dec 2026, for
+    the rounded Spindex readings of 12–21 Dec). check-data.sh accepts a file whose old version is there byte for byte.
   - tools/check-data.sh enforces this on GitHub; run `bash tools/check-data.sh` before committing.
   - To leave bad readings off the charts, filter them in build.ps1 and keep them in the file, as with
     `twitch.showFrom`.

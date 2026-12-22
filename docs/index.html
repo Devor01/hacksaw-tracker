@@ -282,7 +282,7 @@
     </section>
     <section class="card wide">
       <h3>Plays in the last 30 days at <span class="ncas">nine</span> crypto casinos: largest studios combined</h3>
-      <p class="what">Source: Spindex. Two totals: the 100 largest studios, read in full every day since 14 December 2026, and the 20 largest, read every day since 12 December 2026. Changes can also reflect changes in Spindex's coverage, such as casinos being added.</p>
+      <p class="what">Source: Spindex. Two totals of exact daily readings since 21 December 2026: the 100 largest studios and the 20 largest. Changes can also reflect changes in Spindex's coverage, such as casinos being added.</p>
       <div class="chart"><canvas id="c-market-plays" role="img" aria-label="Plays in the last 30 days, 100 and 20 largest studios combined"></canvas></div>
       <div class="empty" hidden>No Spindex reading yet.</div>
     </section>
@@ -428,7 +428,7 @@
   <section class="card">
     <ul class="src">
       <li><b>Stake (via Bonushunt):</b> Stake's own daily totals of spins, amount wagered and casino win for each studio, from 1 October 2026, collected from bonushunt.gg. Covers Stake only. Days with incomplete figures are left out.</li>
-      <li><b>Spindex:</b> a sample of bets from the public bet feeds of <span class="ncas">nine</span> crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits and Winna), read daily from 12 December 2026. Not a complete count. Captures only a small part of Stake Engine play. Readings up to 21 December 2026 cover the 100 largest studios and are rounded (for example 7.1M); later ones are exact and include every studio's plays. Plays per day, from 21 November 2026, are worked out from the 30-day totals and the daily charts on Spindex's game pages.</li>
+      <li><b>Spindex:</b> a sample of bets from the public bet feeds of <span class="ncas">nine</span> crypto casinos (Stake, Stake.us, Rainbet, Roobet, Gamdom, Shuffle, MyPrize, Duelbits and Winna), read daily. Not a complete count. Captures only a small part of Stake Engine play. Exact readings of every studio's 30-day plays from 21 December 2026; plays per day, from 21 November 2026, are worked out from them and from the daily charts on Spindex's game pages. Rounded readings copied from the page text on 12–21 December 2026 are kept in the project's archive (data/archive) and not shown.</li>
       <li><b>Kick and Twitch:</b> live viewers of slot streams, recorded every three hours. Kick category: Slots &amp; Casino. Twitch categories: Slots and Virtual Casino. Kick streams mainly feature crypto casinos; Twitch permits licensed casinos only.</li>
       <li><b>Hacksaw's reports:</b> entered from each quarterly report.</li>
       <li><b>Bitcoin:</b> daily price from CoinGecko.</li>
@@ -656,6 +656,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   const dayOwn = daySum([...ownSet]), dayOwnShare = dayShare(dayOwn);
   const dayGames = all('spindex', 'game_plays_day').filter(ownGame)
     .map(s => ({ key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: toXY(s).map(p => ({ x: p.x, y: Math.round(p.y), n: 1 })) }));
+  // Each Hacksaw game's first day with plays; start = the first day of the per-day data (a game first seen then may be older).
+  const firstPlay = { start: Math.min(...dayGames.flatMap(g => g.pts.map(p => p.x))), dates: new Map(dayGames.map(g => {
+    const p = g.pts.find(q => q.y > 0); return p ? [g.key, p.x] : null; }).filter(Boolean)) };
   // Days whose plays are an even split, because a day's reading was missed.
   const daySplit = toXY(get('spindex', 'split_day', 'All studios')).map(p => p.x);
 
@@ -1361,8 +1364,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (!items.length) { document.getElementById('plays-card').hidden = true; return; }
     miniTiles('plays-tiles', items, 'plays');
     const cas = toXY(get('spindex', 'casinos_tracked', 'Spindex'));
-    document.getElementById('plays-note').textContent = 'Each chart has its own scale. A play is one bet of any size. Readings up to Dec 21, 2026 are rounded ' +
-      '(for example 7.1M), so changes under about 1% may not show in them; later ones are exact. A change for every studio at once can come from a change in ' +
+    document.getElementById('plays-note').textContent = 'Each chart has its own scale. A play is one bet of any size. Readings are exact, from Dec 21, 2026. A change for every studio at once can come from a change in ' +
       'Spindex\'s coverage.' + (!cas.length ? '' : new Set(cas.map(p => p.y)).size === 1
         ? ` Spindex has covered ${fmtInt(cas[0].y)} casinos at every reading since ${fmtDay(cas[0].x)}.`
         : ' The number of casinos Spindex covers has changed; the notes under the Reports table give the dates.');
@@ -1531,9 +1533,13 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const ranked = gameRanks.map(r => ({ key: r.key, rank: (r.pts.find(p => p.x === x) || {}).y }))
         .filter(r => r.rank != null && byKey.has(r.key)).sort((a, b) => a.rank - b.rank);
       if (!ranked.length) {
-        const keys = isFinite(x) ? games.filter(g => { const d = released.get(g.key); return d != null && d >= x - 30 * DAY; })
-          .sort((a, b) => released.get(b.key) - released.get(a.key)).map(g => g.key) : [];   // newest first
-        return { keys, undated: 0, dated: keys.length > 0 };
+        // A game without a release date on Spindex counts as new when its first plays came in the 30 days (asked 22 Dec 2026).
+        const fp = S.firstPlay, when = g => released.get(g.key) ?? (fp && fp.dates.get(g.key)), undatedNew = g =>
+          released.get(g.key) == null && fp && fp.dates.has(g.key) && fp.dates.get(g.key) > fp.start && fp.dates.get(g.key) <= x;
+        // A game due later shows only once casinos offer it (it has plays).
+        const keys = isFinite(x) ? games.filter(g => { const d = when(g); return d != null && d >= x - 30 * DAY && (d <= x || at(g, x) > 0) && (released.get(g.key) != null || undatedNew(g)); })
+          .sort((a, b) => when(b) - when(a)).map(g => g.key) : [];   // newest first
+        return { keys, undated: keys.filter(k => released.get(k) == null).length, dated: keys.length > 0 };
       }
       const dated = ranked.some(r => released.get(r.key) != null);
       let keys = [], undated = 0, older = false;
@@ -1551,11 +1557,11 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const newest = newKeys.map(k => byKey.get(k)), isNew = new Set(newKeys);
 
     if (newest.length) {
-      const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: whenText(g.key, rankX) }));
+      const rows = newest.filter(g => at(g, rankX) != null).map(g => ({ name: g.name, color: css('--series-1'), v: at(g, rankX), extra: whenText(g.key, rankX) || 'no release date yet' }));
       barChart(newCanvas, rows, { fmt: fmtNum, horizontal: true, title: unit + ', ' + fmtDay(rankX) });
       const note = !dated ? 'No release dates read yet, so these are the 12 newest.'
         : 'The date after each bar is the release date; "due" means the game is not officially released until then, but some casinos already offer it.' +
-          (undated ? ` ${undated} ${undated > 1 ? 'games have' : 'game has'} no release date yet and ${undated > 1 ? 'are' : 'is'} placed by Spindex's newest-games list.` : '');
+          (undated ? ` ${undated} ${undated > 1 ? 'games have' : 'game has'} no release date on Spindex yet and ${undated > 1 ? 'are' : 'is'} placed by ${S.firstPlay ? 'the first day with plays' : "Spindex's newest-games list"}.` : '');
       newCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">${S.perDay ? 'Plays on' : 'Reading of'} ${fmtDay(rankX)}, ${rows.length} games, newest at the top. ${note}</p>`);
     } else showEmpty(newCanvas.parentElement);
 
@@ -1749,8 +1755,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     gameTiles('topgame-tiles', top, 'topgame');
   }
   document.querySelectorAll('.topn-title').forEach(h => { h.textContent = `Top ${TOP_N} games over time`; });
-  gameCharts({ games, gameRanks, released: relDates('spindex', 'game_release_date'), sfx: '', unit: '30-day plays' });
-  gameCharts({ games: dayGames, gameRanks: [], released: relDates('spindex', 'game_release_date'), sfx: '-day', unit: 'Plays per day', perDay: true });
+  gameCharts({ games, gameRanks, released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '', unit: '30-day plays' });
+  gameCharts({ games: dayGames, gameRanks: [], released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '-day', unit: 'Plays per day', perDay: true });
   gameCharts({ games: bhGames, gameRanks: [], released: bhReleased, sfx: '-bh', unit: 'Spins at Stake, last 24 hours',
     estNote: 'Dotted: a rough estimate of the days before the first reading on 18 Dec 2026, from that reading\'s 24-hour, 7-day and 30-day totals: each part adds up to the right total, but the day-to-day shape is a guess.' });
   // The Spindex / Bonushunt switch: both are drawn while on screen (full width), then one is hidden.

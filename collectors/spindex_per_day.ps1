@@ -13,7 +13,7 @@
 # Runs after spindex_paste (collectors run in name order).
 . (Join-Path $PSScriptRoot '../lib/common.ps1')
 
-$First = '2026-12-22'   # the first reading with exact totals; earlier ones were rounded ("7.1M")
+$First = '2026-12-21'   # the first exact reading (the rounded ones before it are in data/archive)
 $All = 'All studios'
 $file = 'manual/spindex-daily.csv'
 $path = Join-Path $DataDir $file

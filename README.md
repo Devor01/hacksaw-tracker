@@ -27,6 +27,7 @@ Spindex agreed to automated collection in December 2026. Its site blocks scripts
 **Where the data is kept.** Every run adds its readings to the files in `data/` and commits them, so the full history lives in this repository, not on any PC or in any chat. Saved data is never lost, checked three ways:
 - **When a row is saved,** the file is read back. If any row didn't land, the run stops there, and a Spindex reading stays in its paste file to be read again.
 - **Before GitHub commits,** `tools/check-data.sh` compares every data file with the last commit. If a file was deleted or got shorter, or a saved row is gone, nothing from that run is saved. Only a value may be updated, when the same day is read again.
+- **Superseded data is moved, never deleted.** The rounded Spindex readings of 12–21 December 2026 are in `data/archive/` (see its README), not on the dashboard.
 - **Every Spindex reading is also kept as raw text,** exactly as read, in `data/manual/spindex-raw/`. That folder only ever gains files, so a later version of the scripts can always read old readings again.
 
 ## One-time setup
@@ -90,7 +91,7 @@ The dashboard's last card puts Spindex next to what Hacksaw itself reports each 
 - **How GGR splits across its games** (game 1, games 2–5, games 6–10, the rest), against the same split of Spindex's plays. For a whole quarter, Spindex readings 30 days apart are added up, so no day counts twice and games are ranked over the quarter, as in the report.
 - **Growth in average daily rounds played,** which the report gives as an index, against Hacksaw's plays per day on Spindex. Both are shown as the change on the quarter before.
 
-Plays aren't GGR, since bet sizes differ by game, and Spindex covers only 9 crypto casinos, so the two won't match exactly. What matters is whether the gap holds steady. Spindex starts on 13 December 2026, so it covers only part of Q4 2026; Q1 2027 is the first full quarter.
+Plays aren't GGR, since bet sizes differ by game, and Spindex covers only 9 crypto casinos, so the two won't match exactly. What matters is whether the gap holds steady. Spindex's exact readings start on 21 December 2026 (plays per day from 21 November 2026), so they cover only part of Q4 2026; Q1 2027 is the first full quarter.
 
 **After each report,** add its figures to `data/manual/quarterly.csv`, dated the quarter's last day. Claude can do this from the PDF.
 - `ggr_share_pct`, series `Game 1`, `Games 2-5`, `Games 6-10` and `Other`: the "GGR per game title" chart.
