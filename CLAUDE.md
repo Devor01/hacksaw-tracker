@@ -34,6 +34,11 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - **Spindex** (spindex.net) can't be read by scripts from outside a browser: it sits behind a Cloudflare managed challenge.
   - A Claude scheduled task, `spindex-daily`, reads it in the Claude app's built-in browser once a day: 12:00 on the
     Windows PC, 13:00 on the Mac.
+  - **Trial of a script without Claude, from 23 Dec 2026 (the owner's yes, planned to 26 Dec).** On the Mac, the launchd timer
+    com.hacksaw-tracker.spindex-daily runs ~/Claude/Hacksaw/spindex-script-test/daily.py every half hour. Once a day, from 10:00
+    local time, that has the owner's own Safari open the same three pages, then uses tools/spindex_read.py, so a change to that
+    file reaches both. It saves in its own readings/ folder, pushes nothing, stops at a bot check, and compares itself with
+    Claude's reading in compare.csv. Switching over needs the owner's yes. Off: `launchctl bootout gui/$(id -u)/com.hacksaw-tracker.spindex-daily`.
   - Since 21 Dec 2026 it opens three pages and runs one read-only line of code in each, which the user approved. The
     app saves the result on the computer, and tools/spindex_read.py turns that into data/manual/spindex-paste.txt (PC)
     or spindex-paste-mac.txt (Mac), so no number is retyped. It pushes that file and GitHub parses it. Up to 21 Dec the
