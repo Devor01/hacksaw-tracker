@@ -18,7 +18,7 @@ Do these steps in order, and tell me plainly if one fails.
 2. Git. Run git --version. If macOS offers to install the command line developer tools, ask me to click Install, and wait until I say it's done.
 
 3. Clone.
-   - Clone https://github.com/Devor01/hacksaw-tracker.git into ~/hacksaw-tracker. If that folder already holds this repository, run git pull --rebase there instead.
+   - Clone https://github.com/Devor01/hacksaw-tracker.git into ~/Claude/Hacksaw/hacksaw-tracker. If that folder already holds this repository, run git pull --rebase there instead.
    - Don't use Documents or Desktop: iCloud may sync those folders, and syncing can damage a git repository.
    - In the clone, run:
      git config user.name "Devor01"
@@ -30,7 +30,7 @@ Do these steps in order, and tell me plainly if one fails.
      - only the repository Devor01/hacksaw-tracker
      - the permission Contents: Read and write
      - an expiry of one year
-     Then ask me to run cd ~/hacksaw-tracker && git push in the app's Terminal panel, type Devor01 as the username, and paste the token as the password. macOS Keychain keeps it.
+     Then ask me to run cd ~/Claude/Hacksaw/hacksaw-tracker && git push in the app's Terminal panel, type Devor01 as the username, and paste the token as the password. macOS Keychain keeps it.
    - Check: git push --dry-run in the clone must work without asking for a password.
 
 5. Browser check. Open https://spindex.net/providers in the Claude app's built-in browser and read the page text. It should list providers with lines like "278 demos · 7.1M plays". If it shows "Just a moment", "Verify you are human", a checkbox or any CAPTCHA, don't click it: tell me and stop.
@@ -40,7 +40,7 @@ Do these steps in order, and tell me plainly if one fails.
    - title: Daily Spindex reading (Hacksaw tracker, Mac)
    - cron: 0 13 * * * (13:00 local time). The PC runs at 12:00, so on days both are on, the Mac finds the PC's reading and skips.
    - model: leave it at its default
-   - prompt: the text between the two ===== lines below, with <CLONE> replaced by the clone's full path (for example /Users/name/hacksaw-tracker)
+   - prompt: the text between the two ===== lines below, with <CLONE> replaced by the clone's full path (for example /Users/name/Claude/Hacksaw/hacksaw-tracker)
 
 =====
 Daily Spindex reading for the user's hacksaw-tracker project, a tracker of Hacksaw Gaming's slot market share.

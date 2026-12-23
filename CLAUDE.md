@@ -138,7 +138,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 
 ## Working from a Mac
 
-- The clone is ~/hacksaw-tracker, set up by agent/mac-setup.md.
+- The clone is ~/Claude/Hacksaw/hacksaw-tracker, set up by agent/mac-setup.md.
 - Preview the page:
   - run `python3 -m http.server 8080 --directory docs`
   - open http://localhost:8080 in the Claude app's browser
