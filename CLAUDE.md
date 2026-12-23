@@ -1,13 +1,43 @@
-# Working on the Hacksaw tracker (notes for Claude)
+# CLAUDE.md
 
-README.md explains the project for people. This file holds the working rules, how things run, and what has been
-decided, so a Claude session on any computer can pick up where the last one stopped.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+README.md explains the project for people. This file holds the working rules, how things run, and the decisions that
+still apply, so a Claude session on any computer can pick up where the last one stopped. Finished tests and background
+are in agent/decisions.md: add new ones there, not here.
 
 ## What it is
 
 An alternative-data dashboard for Hacksaw AB (Hacksaw Gaming, Nasdaq Stockholm). Does Hacksaw keep, gain or lose
 slot market share, and is the market growing? The aim is an early, directional signal, not precise revenue.
 Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from docs/ on main).
+
+## Commands
+
+There is no build step for the page, no linter and no test suite.
+
+```bash
+bash tools/check-data.sh                          # before every commit: no saved row may be missing
+python3 -m http.server 8080 --directory docs      # preview the page
+python3 -I tools/spindex_read.py check            # is the last 3 hours' Spindex reading complete?
+pwsh ./collectors/webrank.ps1                     # one collector (writes to data/)
+pwsh ./run.ps1                                    # all collectors, then build.ps1
+```
+
+PowerShell isn't installed on the Mac (23 Dec 2026). GitHub runs the collectors.
+
+## How the code fits together
+
+collectors/*.ps1 → data/*.csv → build.ps1 → docs/data.js (`window.TRACKER`) → docs/index.html
+
+- **One row format everywhere:** `time,source,metric,series,value` (events.csv is the exception). The page finds data by
+  those names (`get(source, metric, series)`), so renaming one breaks charts without an error. A game's series is `Studio|Game`.
+- **lib/common.ps1** is loaded by every collector. Save only through `Add-Rows`, which reads the file back
+  (`-Upsert` replaces the same time, metric and series). Code must work in PowerShell 5.1 and 7.
+- **Collectors run in name order.** spindex_per_day needs spindex_paste to have run first.
+- **build.ps1 averages several readings of one day.** Kick and Twitch also keep every reading (`rt`, `rv`).
+- **docs/index.html is the whole page** in one file: styles, text and code, with Chart.js from a CDN. Settings come from
+  config.json, through data.js.
 
 ## How it runs
 
@@ -27,6 +57,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - bonushunt: spins, money bet and what the house kept on Stake's slots per UTC day, from 1 Oct 2026. Bonushunt
     fills a day in over several hours, so a day is saved only once it ended 8 hours ago, and each request reads the
     newest 3 saved days again. The page leaves out a day with under a quarter of the usual spins.
+  - bonushunt_games: every Hacksaw game's Stake spins over the last 24 hours, 7 and 30 days, once a day
   - webrank: Tranco ranks
   - crypto: the Bitcoin price from CoinGecko
   - spindex_paste: turns the Spindex paste files into data
@@ -39,7 +70,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     local time, that has the owner's own Safari open the same three pages, then uses tools/spindex_read.py, so a change to that
     file reaches both. It saves in its own readings/ folder, pushes nothing, stops at a bot check, and compares itself with
     Claude's reading in compare.csv. Switching over needs the owner's yes. Off: `launchctl bootout gui/$(id -u)/com.hacksaw-tracker.spindex-daily`.
-  - Since 21 Dec 2026 it opens three pages and runs one read-only line of code in each, which the user approved. The
+  - Since 21 Dec 2026 the Claude task opens three pages and runs one read-only line of code in each, which the user approved. The
     app saves the result on the computer, and tools/spindex_read.py turns that into data/manual/spindex-paste.txt (PC)
     or spindex-paste-mac.txt (Mac), so no number is retyped. It pushes that file and GitHub parses it. Up to 21 Dec the
     readings were copied from the page text and are rounded ("7.1M").
@@ -48,30 +79,10 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - If no computer with the Claude app is on during the day, that day is missed, and Spindex's 30-day totals can't
     be filled in later.
   - A nightly cloud check at 22:00 local time sends a phone notification saying whether today's Spindex reading is in.
-  - What its pages hold (checked 21 Dec 2026 in the built-in browser). Exact numbers are in the page's own data
-    (`self.__next_f`), rounded only on screen:
-    - /providers: all 1,341 studios with 30-day plays (760 have any). /providers/hacksaw-gaming: all 280 Hacksaw games
-      with 30-day plays and release dates. /slot-demos: the 500 biggest games of all studios, 76% of all plays.
-    - Only game pages have a Daily Plays chart: the 30 full days up to yesterday, adding up to the 30-day total. A
-      day can also be worked out without it: today's 30-day total, minus yesterday's, plus the day that dropped out
-      (matched on Le Gift Grabber, 18–21 Dec). So each chart needs reading only once.
-    - /providers is always live. Studio and game pages are saved copies, up to an hour old, or days old when nobody has
-      visited; the first visit gets the old copy and starts a new one, which shows about an hour later. So compare a
-      studio's games with its total on /providers. A few game pages show another game's chart (Floating Dragon).
-  - Spindex holds very little from Stake: roughly 0.1% of its spins (worked out 21 Dec 2026). Wanted Salvation, which
-    only Stake has (SlotCatalog), shows 0.11%; HACKED Hand of Anubis about 0.07% before the other casinos got it on
-    9 Dec; the Stake Engine studios at least 0.11% (18 of more than 2,000 counted). A typical Hacksaw game shows 3.7%. So
-    roughly 8% of Spindex's plays, and 4% of Hacksaw's, come from Stake: the two sources cover different casinos.
-    About ten more Hacksaw games show 0.05–0.24% and look Stake-only, but that isn't confirmed.
-  - **Plays per day (built 21 Dec 2026, "option 4", chosen by the user).** Code in the open Spindex page read the chart
-    of every game with 300 or more plays in 30 days from the 200 largest studios, one page every 2 seconds, which the
-    user approved for that one job only. The charts are in data/manual/spindex-charts/ (never delete them);
-    tools/spindex_first_days.py turned them into the first 30 days of data/manual/spindex-daily.csv, from 21 Nov 2026.
-    From then on spindex_per_day.ps1 adds a day per reading.
-    - The rounded readings of 12–21 Dec 2026 were moved to data/archive/spindex-rounded/ on 22 Dec (the owner asked for
-      the new data to replace them). data/manual/spindex.csv and spindex-games.csv start with the exact reading of
-      21 Dec 2026 (taken in the browser that night, data/manual/spindex-charts/2026-12-21-totals.txt), so the
-      per-day data starts on 21 Nov.
+  - What its pages hold, how fresh they are, and how little of Stake it records: agent/decisions.md. Read that before
+    changing the reader or comparing Spindex with Stake.
+  - **Plays per day** (data/manual/spindex-daily.csv, from 21 Nov 2026). spindex_per_day.ps1 adds a day per reading. The
+    first 30 days came from charts read once, in data/manual/spindex-charts/ (never delete them).
     - Every Spindex chart shows plays per day over the whole history; no chart uses 30-day windows (asked 22 Dec
       2026: those were only there because Spindex gives 30-day totals). The 30-day totals are still saved: the per-day
       calculation needs them.
@@ -82,9 +93,6 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     - The base of the percentages is every studio on Spindex.
     - If a day's reading is missed, the next one splits the missing days evenly and marks them (`split_day`). After
       more than four weeks without a reading the charts have to be read again.
-  - Spindex and Stake agree on which Hacksaw games rise or fall over 7 days (correlation 0.66, 17 games that were out
-    all month), not over one day (0.14). On 12 Dec 2026 Spindex probably missed part of the day: plays fell about 40%
-    while Stake's rose 8%.
 - **Kept by hand** (the user chose on 14 Dec 2026 to leave these manual):
   - data/manual/quarterly.csv: add each Hacksaw report (README, "After each report"). Next: Q4 2026 on 16 Feb 2027,
     Q1 2027 on 27 Apr 2027 (config.json `reportDates`). The table under Sources says when a report is out but not
@@ -150,7 +158,7 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
 - To run build.ps1 or a collector locally, install PowerShell 7 (`brew install --cask powershell`), then run, for
   example, `pwsh ./build.ps1`. PowerShell 7 matches GitHub's runner. Kick and Twitch skip without their keys.
 
-## State and decisions (15 Dec 2026)
+## State and decisions
 
 - **Design.** The page uses the dark design ("design 2", picked 14 Dec 2026). The palette passes the dataviz checks
   on the card colour #121821.
@@ -170,12 +178,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   - Stake shares: one chart with buttons, Spins / Amount wagered and Including / Excluding Stake Engine.
   - Streaming market share shows both Kick and Twitch as percentages.
   - Web ranks removed (the user found them uninformative); the collector still runs.
-  - Spindex's Stake Engine figures carry a yellow box, "Spindex records very little of the play at Stake, so its Stake
-    Engine figures are far too low", that opens on click to the full explanation, worked out from the data at each build.
-    Rewritten on 22 Dec 2026: the user had been right since 16 Dec that the comparison itself explains the gap. Spindex records
-    about 1 in 900 of Stake's spins; the other studios' plays come from its 16 other casinos, and Engine games run
-    almost only at Stake. Proof in the box: Wanted Salvation, a Hacksaw game only Stake has, shows the same rate (0.12
-    per 100 against 0.11). Not Spindex's fault, so never call its figures unreliable.
+  - Spindex's Stake Engine figures carry a yellow box that opens to why they are far too low, worked out at each build.
+    It's not Spindex's fault: never call its figures unreliable. The reasoning: agent/decisions.md.
   - Every change in the tiles is against the same weekday a week earlier (22 Dec 2026). Before, the Stake ones were
     against 30 days earlier: a Monday against a Saturday, and Saturdays run about 21% above average.
   - Sources starts with a table of what is saved, its newest day and when more comes (22 Dec 2026). It replaced "Show the
@@ -243,8 +247,4 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   data/bonushunt-games.csv, from 18 Dec 2026. The 29 days before a game's first reading are a rough estimate drawn
   dotted (estimateBefore in docs/index.html); nothing estimated is saved. The page shows each reading one day
   before the date it is saved under, the day most of its 24 hours fall on (asked 23 Dec 2026); the saved dates stay. Spindex's button says 17 crypto casinos.
-- **Bonushunt tests (16–21 Dec 2026, finished; results on the branch bonushunt-fill-test):** read every 30 minutes,
-  16 to 20 Dec were each final 3.5 to 4.9 hours after their end, so the collector's wait went from 15 to 8 hours on
-  19 Dec. Per game, every game came back in 74 of 77 readings for 24 hours, 77 for 7 days and 76 for 30 days, and
-  the games added up to the studio's total within 1.9% (24 hours) or 0.15% (7 and 30 days).
 - **Later:** a nowcasting regression of the signals against Hacksaw's reported revenue, once Q1 2027 is reported.

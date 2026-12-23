@@ -67,17 +67,19 @@ The task lives in the Claude app on each computer, so the Mac needs it too. Do t
 3. Open `agent/mac-setup.md` on github.com, copy the prompt in it, and paste it into the message box.
 4. When the Mac asks you to install developer tools or sign in to GitHub, do that yourself.
 
-The Mac's task runs daily at 13:00, an hour after the PC's. On days both computers are on, the Mac finds the PC's reading and skips. These Mac steps haven't been tried yet.
+The Mac's task runs daily at 13:00, an hour after the PC's. On days both computers are on, the Mac finds the PC's reading and skips.
 
 ### By hand, if the task can't run
 
 1. In the repository, open `data/manual/spindex-paste.txt` and click the pencil to edit it.
 2. In another tab, open https://spindex.net/providers. Select all (Ctrl+A), copy, and paste it into the file.
 3. Click "Next →" on Spindex and do the same for pages 2 to 5, pasting each one below the last. Hacksaw's bigger OpenRGS studios are on pages 3 to 5.
-4. Open https://spindex.net/providers/hacksaw-gaming and click **New Releases** (above the game list). Select all, copy, and paste it below the rest. Then click **Most Played** and do the same.
+4. Open https://spindex.net/providers/hacksaw-gaming, sorted by **Most Played**. Select all, copy, and paste it below the rest.
 5. Commit. A run starts by itself within a minute, and the reading is on the dashboard a minute or two after that.
 
-Read it every day: each reading adds one day of plays per day. Spindex only shows the latest 30 days, so a gap of more than 30 days can't be filled in later; missed days in between are split evenly.
+A reading by hand is a backup only: the page shows rounded numbers and no exact total, so its 30-day plays are saved, but the plays-per-day charts skip it. The next reading by the task fills in the days since the last exact one, split evenly.
+
+The task should read every day: each of its readings adds one day of plays per day. Spindex only shows the latest 30 days, so a gap of more than 30 days can't be filled in later; missed days in between are split evenly.
 
 That run saves every tracked studio's and every Hacksaw game's exact 30-day plays to `data/manual/spindex.csv` and `data/manual/spindex-games.csv`, and `collectors/spindex_per_day.ps1` turns them into plays per day in `data/manual/spindex-daily.csv`. Every Spindex chart on the dashboard shows plays per day over the whole history (from 21 November 2026); percentages are out of every studio on Spindex. The studios saved are the 100 largest plus every studio `config.json` names (Hacksaw, OpenRGS, Stake Engine, the named competitors), however small.
 
