@@ -350,7 +350,7 @@
     </section>
     <section class="card wide" id="topgame-tiles-card-bh">
       <h3 class="topn-title">Top 20 games over time</h3>
-      <p class="what">Spins at Stake for Hacksaw's 20 most played games there (Bonushunt, from Stake's own game statistics). One reading a day, around 07:30 UTC, covers the 24 hours before it. The readings start on 18 December 2026; the dotted part of each line before that is a rough estimate (see the note under the chart). Games released in the last 30 days are marked NEW; games out of the top 20 for seven days or more are grey. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
+      <p class="what">Spins at Stake for Hacksaw's 20 most played games there (Bonushunt, from Stake's own game statistics). One reading a day, around 07:30 UTC, covers the 24 hours before it and is shown on the day those 24 hours began, where most of them fall. The first reading was on 18 December 2026; the dotted part of each line before it is a rough estimate (see the note under the chart). Games released in the last 30 days are marked NEW; games out of the top 20 for seven days or more are grey. New releases and the ten most played games are drawn in front; hover over or tap any line or name to pick it out. The scale is stretched where many games lie close together and squeezed where there are few, so read the numbers on the left, not the distances.</p>
       <div class="chart tall"><canvas id="c-topgames-all-bh" role="img" aria-label="Spins at Stake in the last 24 hours of Hacksaw's top 20 games over time"></canvas></div>
       <div class="empty" hidden>This chart starts with the second daily reading.</div>
       <details class="fold" open id="topgame-card-bh"><summary>Show the latest top 50 as a ranked list</summary>
@@ -605,6 +605,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // - Within each part the days follow a straight line that joins up with the part after it (so the estimate meets the
   //   real reading), never below 0, scaled so each part adds up exactly.
   // - Days before the game's release are left out, and the parts only count the days it was out.
+  // Each reading is saved under the date it was taken but shown one day earlier (asked 23 Dec 2026): taken around 07:30 UTC, it covers
+  // 16.5 hours of the day before and 7.5 of its own. So it lines up with the market's and Spindex's days.
   const bhReleased = relDates('bonushunt', 'game_release_date');
   const estimateBefore = (x0, D, W, M, rel) => {
     const X = k => x0 - (29 - k) * DAY, alive = k => rel == null || X(k) >= rel, v = new Array(30).fill(0);
@@ -625,8 +627,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const w7 = firstOf('spins_7d'), m30 = firstOf('spins_30d');
     return all('bonushunt', 'spins_24h').filter(ownGame).map(s => {
       const pts = toXY(s), f = pts[0], W = w7.get(s.series), M = m30.get(s.series);
-      const est = f && W && M && W.x === f.x && M.x === f.x ? estimateBefore(f.x, f.y, W.y, M.y, bhReleased.get(s.series)) : [];
-      return { key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: est.concat(pts), est: new Set(est.map(p => p.x)) };
+      const est = f && W && M && W.x === f.x && M.x === f.x ? estimateBefore(f.x - DAY, f.y, W.y, M.y, bhReleased.get(s.series)) : [];
+      return { key: s.series, name: s.series.slice(s.series.indexOf('|') + 1), pts: est.concat(pts.map(p => ({ ...p, x: p.x - DAY }))), est: new Set(est.map(p => p.x)) };
     });
   })();
 
@@ -1528,8 +1530,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       // Real readings only: an estimated day's ranking is a guess. A game's own estimated days are left out, not the whole day (a new
       // game brings estimates for days on which the others were read).
       for (const g of games) for (const p of g.pts) if (p.y > 0 && !(g.est && g.est.has(p.x))) { if (!tops.has(p.x)) tops.set(p.x, []); tops.get(p.x).push([g, p.y]); }
-      // A Spindex day is read around noon the day after; a Stake reading is there at once.
-      for (const [x, all] of tops) steps.push({ s, x, came: x + (perDay ? 1.5 * DAY : 0), top: all.sort((a, b) => b[1] - a[1]).slice(0, TOP_N).map(q => q[0]) });
+      // A Spindex day is read around noon the day after, a Stake day in the morning.
+      for (const [x, all] of tops) steps.push({ s, x, came: x + (perDay ? 1.5 : 1) * DAY, top: all.sort((a, b) => b[1] - a[1]).slice(0, TOP_N).map(q => q[0]) });
       return s;
     });
     steps.sort((a, b) => a.came - b.came || a.x - b.x);
@@ -1580,7 +1582,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     // missing when not read yet. Some casinos offer a game before its release date (early access): "due Dec 22".
     const released = S.released;
     // A date after the reading is a release still to come: "due Dec 22".
-    const whenText = (key, x) => { const d = released.get(key); return d == null ? '' : (d > x ? 'due ' : '') + (x - d > 300 * DAY ? fmtDay(d) : fmtShort(d)); };
+    const readOn = x => x + (S.perDay ? 0 : DAY); // a Stake reading is taken the day after the day it is shown on
+    const whenText = (key, x) => { const d = released.get(key); return d == null ? '' : (d > readOn(x) ? 'due ' : '') + (x - d > 300 * DAY ? fmtDay(d) : fmtShort(d)); };
     const whenLong = w => (w.startsWith('due') ? w + ', early access' : 'released ' + w);
 
     // New releases on a reading's day, newest first: every game out in the 30 days up to it, plus early access (a game due later that
@@ -1590,7 +1593,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       const d = released.get(g.key), f = S.firstPlay && S.firstPlay.dates.get(g.key);
       return d ?? (f != null && f > S.firstPlay.start ? f : null);
     };
-    const newestAt = x => games.filter(g => { const d = newSince(g); return d != null && d >= x - 30 * DAY && (d <= x || (released.get(g.key) != null && at(g, x) > 0)); })
+    const newestAt = x => games.filter(g => { const d = newSince(g); return d != null && d >= readOn(x) - 30 * DAY && (d <= readOn(x) || (released.get(g.key) != null && at(g, x) > 0)); })
       .sort((a, b) => newSince(b) - newSince(a)).map(g => g.key);
     const newest = newestAt(lastX).map(k => byKey.get(k)), isNew = new Set(newest.map(g => g.key));
 
@@ -1738,7 +1741,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         },
         plugins: [quarterLines, eventLines, crosshair, halo, endLabels]
       });
-      chart.$tt = { fmt: fmtNum, title: dp => S.dayText(dp.parsed.x), more: dp => {
+      chart.$tt = { fmt: fmtNum, title: dp => S.tipText(dp.parsed.x), more: dp => {
         const e = list[dp.datasetIndex], r = nowRank.get(e.g.key), w = whenText(e.g.key, lastX);
         return [e.g.est && e.g.est.has(dp.parsed.x) ? 'rough estimate, not a reading' : '',
           r && r <= 60 ? `#${r} of Hacksaw's games on ${fmtShort(lastX)}` : `below the top 60 on ${fmtShort(lastX)}`,
@@ -1769,7 +1772,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       if (pasteDates.length < 2 || !list.length) { box.hidden = true; box.nextElementSibling.hidden = false; return; }
       miniTiles(boxId + sfx, list.map(g => {
         const cur = g.pts[g.pts.length - 1], b = base(g, cur.x), when = whenText(g.key, cur.x);
-        return { name: g.name, value: fmtNum(cur.y), pts: g.pts, opt: { fmt: fmtNum, title: S.dayText },
+        return { name: g.name, value: fmtNum(cur.y), pts: g.pts, opt: { fmt: fmtNum, title: S.tipText },
           delta: (b && b.y > 0 ? delta(pctChange(cur.y, b.y), v => v.toFixed(0) + '%', cur.x - b.x === 7 * DAY ? 'vs 7 days earlier' : 'since ' + fmtShort(b.x))
             : (S.perDay ? 'first day ' : 'first reading ') + fmtShort(cur.x)) + (when ? ' · ' + whenLong(when) : '') };
       }), prefix + sfx);
@@ -1779,11 +1782,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   }
   document.querySelectorAll('.topn-title').forEach(h => { h.textContent = `Top ${TOP_N} games over time`; });
   const [dayLooks, bhLooks] = gameLooks([{ games: dayGames, perDay: true }, { games: bhGames }]);
-  gameCharts({ looks: dayLooks, games: dayGames, released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '-day', unit: 'Plays', perDay: true, dayText: fmtDay });
+  gameCharts({ looks: dayLooks, games: dayGames, released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '-day', unit: 'Plays', perDay: true, dayText: fmtDay, tipText: fmtDay });
   // Each game reading at Stake covers the 24 hours up to it; read_hour_utc says when that was (missing for the estimated days).
-  const bhHour = new Map(toXY(get('bonushunt', 'read_hour_utc', 'Hacksaw Gaming')).map(p => [p.x, fmtClock(p.x + Math.round(p.y * 60) * 60000)]));
-  const bhSpan = x => (bhHour.has(x) ? `24 hours to ${fmtDay(x)}, ${bhHour.get(x)} UTC` : `24 hours to ${fmtDay(x)}`);
-  gameCharts({ looks: bhLooks, games: bhGames, released: bhReleased, sfx: '-bh', unit: 'Spins at Stake', dayText: bhSpan,
+  const bhHour = new Map(toXY(get('bonushunt', 'read_hour_utc', 'Hacksaw Gaming')).map(p => [p.x - DAY, fmtClock(p.x + Math.round(p.y * 60) * 60000)]));
+  const bhSpan = x => `24 hours to ${fmtDay(x + DAY)}` + (bhHour.has(x) ? `, ${bhHour.get(x)} UTC` : '');
+  const bhTip = x => fmtDay(x) + (bhHour.has(x) ? ` (24 hours to ${bhHour.get(x)} UTC the day after)` : '');
+  gameCharts({ looks: bhLooks, games: bhGames, released: bhReleased, sfx: '-bh', unit: 'Spins at Stake', dayText: bhSpan, tipText: bhTip,
     estNote: 'Dotted: a rough estimate of the days before the first reading on 18 Dec 2026, from that reading\'s 24-hour, 7-day and 30-day totals: each part adds up to the right total, but the day-to-day shape is a guess.' });
   // The Spindex / Bonushunt switch: both are drawn while on screen (full width), then one is hidden.
   (function gamesSource() {
@@ -2028,7 +2032,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       : `${fmtQuarter(covers(next))} report: ${next > Date.parse(T.generated) ? 'due' : 'published'} ${fmtDay(next)}${next > Date.parse(T.generated) ? '' : ', not entered yet'}`;
     const rows = [
       ['Stake: each studio\'s spins, amount wagered and casino win', span(days(bhAll), fmtDay), 'Every morning, for the day before'],
-      ['Stake: spins of each Hacksaw game', span(games, x => (bhHour.has(x) ? fmtDay(x) + ', ' + bhHour.get(x) : fmtDay(x))), 'Every morning, for the 24 hours before the reading'],
+      ['Stake: spins of each Hacksaw game', span(games, x => fmtDay(x + DAY) + (bhHour.has(x) ? ', ' + bhHour.get(x) : '')), 'Every morning, for the 24 hours before the reading'],
       ['Spindex: plays of every studio and every Hacksaw game', span(days(dayAll), fmtDay), 'Every day around noon, for the day before'],
       ['Kick: viewers of slot streams', live(kickSlotsR, kickSlots), 'Every three hours'],
       ['Twitch: viewers of slot streams', live(twitchSlotsR, twitchSlots), 'Every three hours'],

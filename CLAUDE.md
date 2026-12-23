@@ -241,7 +241,8 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
   Bonushunt copy's ids end in -bh, and gameCharts(S) draws either. Bonushunt: collectors/bonushunt_games.ps1 saves every
   Hacksaw game's Stake spins (last 24 h, 7 d, 30 d; rolling windows, not calendar days) once a day from 06:00 UTC to
   data/bonushunt-games.csv, from 18 Dec 2026. The 29 days before a game's first reading are a rough estimate drawn
-  dotted (estimateBefore in docs/index.html); nothing estimated is saved. Spindex's button says 17 crypto casinos.
+  dotted (estimateBefore in docs/index.html); nothing estimated is saved. The page shows each reading one day
+  before the date it is saved under, the day most of its 24 hours fall on (asked 23 Dec 2026); the saved dates stay. Spindex's button says 17 crypto casinos.
 - **Bonushunt tests (16–21 Dec 2026, finished; results on the branch bonushunt-fill-test):** read every 30 minutes,
   16 to 20 Dec were each final 3.5 to 4.9 hours after their end, so the collector's wait went from 15 to 8 hours on
   19 Dec. Per game, every game came back in 74 of 77 readings for 24 hours, 77 for 7 days and 76 for 30 days, and
