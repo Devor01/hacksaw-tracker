@@ -182,7 +182,9 @@ Live page: https://devor01.github.io/hacksaw-tracker/ (GitHub Pages, served from
     is ("Hacksaw games at Stake: …", "All slots at Stake: …"); "percentage" in chart titles, not "share".
 - **Most played games over time** (colours: option B of 14 Dec 2026, changed 22 Dec 2026). The colours come from replaying every
   daily reading, so a colour follows the game, never its rank:
-  - Every game keeps its own solid colour, the same one in the Spindex and the Stake chart where one is free.
+  - Every game keeps its own solid colour, the same one in the Spindex and the Stake chart where it's free. gameLooks hands them out
+    for both charts in one replay, using earlier readings only. Test a change by cutting the data at earlier days: no game may
+    change colour from one day to the next (it happened on 22 Dec 2026, fixed on 23 Dec).
   - New releases (first 30 days) are marked NEW and drawn in front. They are no longer blue: solid blues look too much alike.
   - A game outside the top 20 (cut from 30 on 18 Dec 2026) turns grey on its 7th day out and leaves the chart on its 30th.
   - Freed colours are reused oldest first. A game that comes back gets its old colour if it's still free.

@@ -1512,7 +1512,51 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // striped line means an estimate, never a game (asked 22 Dec 2026). More than 20, so a game just out of the top 20 keeps its own.
   const COLORS = ['#1983ca', '#e9f01a', '#e2233f', '#fd77f8', '#7ee1fc', '#428731', '#f49f1e', '#43c01a', '#ce2f9f', '#a864fd', '#d9b6fa', '#ba630e', '#52f674',
     '#f8a4a2', '#21d1af', '#fad68d', '#a69c13', '#98fecb', '#ff609c', '#fd704d', '#9196f7', '#a7ce65', '#7a61be', '#c776c2', '#29b9f2', '#3764f3'];
-  const gameColor = new Map(); // game name -> its colour, shared by the Spindex and the Stake chart
+  // Which game has which colour in the two top 20 charts, from replaying every reading in the order it came in:
+  // - a game gets a colour when it enters a top 20 and keeps it while it's in; the same game has the same colour in both charts
+  //   unless another game in that chart already has it;
+  // - outside the top 20 it keeps its colour for 7 days, so a game wobbling around 20th doesn't flicker; then it turns grey, and
+  //   after 30 days outside it leaves the chart (its numbers stay saved);
+  // - a colour given up goes to the next game that needs one, the one given up longest ago first, and a game that comes back gets
+  //   its old colour if that's still free.
+  // Every choice rests only on earlier readings, so new data never changes a colour already handed out. (On 22 Dec 2026 the Stake
+  // chart took its colours from the newest Spindex top 20, and about ten games changed colour every day.)
+  function gameLooks(sources) {
+    const nameKey = g => g.name.toLowerCase().replace(/[^a-z0-9]/g, ''), steps = [];
+    const S = sources.map(({ games, perDay }) => {
+      const s = { st: new Map(), free: [...COLORS.keys()], last: new Map() }, tops = new Map();
+      // Real readings only: an estimated day's ranking is a guess. A game's own estimated days are left out, not the whole day (a new
+      // game brings estimates for days on which the others were read).
+      for (const g of games) for (const p of g.pts) if (p.y > 0 && !(g.est && g.est.has(p.x))) { if (!tops.has(p.x)) tops.set(p.x, []); tops.get(p.x).push([g, p.y]); }
+      // A Spindex day is read around noon the day after; a Stake reading is there at once.
+      for (const [x, all] of tops) steps.push({ s, x, came: x + (perDay ? 1.5 * DAY : 0), top: all.sort((a, b) => b[1] - a[1]).slice(0, TOP_N).map(q => q[0]) });
+      return s;
+    });
+    steps.sort((a, b) => a.came - b.came || a.x - b.x);
+    const giveUp = (s, e) => { if (e.look != null) s.free.push(e.look); e.look = null; };
+    const held = s => new Set([...s.st.values()].map(e => e.look).filter(c => c != null));
+    for (const { s, x, top } of steps) {
+      const inTop = new Set(top.map(g => g.key)), others = S.filter(o => o !== s);
+      for (const [key, e] of s.st) if (e.on && !inTop.has(key) && e.outSince == null) e.outSince = x;
+      for (const g of top) { if (!s.st.has(g.key)) s.st.set(g.key, { look: null }); Object.assign(s.st.get(g.key), { on: true, outSince: null }); }
+      // First the games that had a colour before, here or in the other chart, so that nobody else takes it.
+      const wants = g => [s, ...others].map(o => o.last.get(nameKey(g))).filter(c => c != null);
+      for (const g of top.filter(g => s.st.get(g.key).look == null).sort((a, b) => !wants(a).length - !wants(b).length)) {
+        if (!s.free.length) giveUp(s, [...s.st.values()].filter(e => e.look != null && e.outSince != null).sort((a, b) => a.outSince - b.outSince)[0]); // out the longest
+        const taken = new Set(others.flatMap(o => [...held(o)]));
+        const c = wants(g).find(c => s.free.includes(c)) ?? s.free.find(c => !taken.has(c)) ?? s.free[0];
+        s.free.splice(s.free.indexOf(c), 1);
+        s.st.get(g.key).look = c; s.last.set(nameKey(g), c);
+      }
+      for (const [key, e] of s.st) {
+        if (!e.on || inTop.has(key)) continue;
+        if (x - e.outSince >= 6 * DAY) giveUp(s, e);   // the 7th day outside: grey
+        if (x - e.outSince >= 29 * DAY) e.on = false;  // the 30th day outside: off the chart
+      }
+    }
+    return S.map(s => s.st);
+  }
+
   function gameCharts(S) {
     const { games, sfx, unit } = S, $g = id => document.getElementById(id + sfx);
     const newCanvas = $g('c-newgames'), topCanvas = $g('c-topgames');
@@ -1568,52 +1612,18 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     topCanvas.parentElement.insertAdjacentHTML('afterend', `<p class="caption">${S.perDay ? 'Plays on' : 'Spins in the'} ${S.dayText(lastX)}. Changes are against the same weekday a week earlier; a game without a reading from that day is compared with the day named after its change.</p>`);
 
     // The whole top 20 (TOP_N) in one chart, plus games that dropped out in the last 30 days, on the scale spreadOut makes
-    // from the data (asked 22 Dec 2026). Colours follow the game, never its rank, and come from replaying every daily
-    // reading in order (asked 14 Dec 2026):
-    // - a game gets a colour when it enters the top 20 and keeps it while it's in; new releases are marked NEW, not blue: with
-    //   solid lines only, several shades of blue look too much alike (22 Dec 2026);
-    // - outside the top 20 it keeps its colour for 7 days, so a game wobbling around 20th doesn't flicker; then it
-    //   turns grey, and after 30 days outside it leaves the chart (its numbers stay saved);
-    // - a colour given up goes to the next game that needs one, the one given up longest ago first, and a game that
-    //   comes back gets its old colour if that's still free.
+    // from the data (asked 22 Dec 2026). Colours follow the game, never its rank: see gameLooks. New releases are marked NEW, not
+    // blue: with solid lines only, several shades of blue look too much alike (22 Dec 2026).
     // Hovering or tapping a line, or a name in the list under the chart, picks it out.
     (function allTopGames() {
       const canvas = $g('c-topgames-all'), box = canvas.parentElement;
       if (pasteDates.length < 2) return showEmpty(box);
       const rankAt = x => games.filter(g => at(g, x) > 0).sort((a, b) => at(b, x) - at(a, x));
       const nowRank = new Map(rankAt(lastX).map((g, i) => [g.key, i + 1]));
-      // A game already coloured in the other source's chart gets the same colour here where it can: those colours are handed out last.
-      const nameKey = g => g.name.toLowerCase().replace(/[^a-z0-9]/g, ''), claimed = new Set(gameColor.values());
-      const free = [...COLORS.keys()].sort((a, b) => claimed.has(a) - claimed.has(b));
-      const st = new Map();
-      const giveUp = s => { if (s.look != null) free.push(s.look); s.look = null; };
-      const take = s => {
-        if (!free.length) giveUp([...st.values()].filter(o => o.look != null && o.outSince != null).sort((a, b) => a.outSince - b.outSince)[0]); // out the longest
-        const i = free.indexOf(s.prev);
-        s.look = s.prev = i >= 0 ? free.splice(i, 1)[0] : free.shift();
-      };
-      // Colours and drop-outs replay the real readings only: an estimated day's ranking is a guess. A game's own estimated
-      // days are left out, not the whole day (a new game brings estimates for days on which the others were read).
-      for (const x of pasteDates.filter(x => games.some(g => real(g, x)))) {
-        const top = rankAt(x).filter(g => real(g, x)).slice(0, TOP_N), inTop = new Set(top.map(g => g.key));
-        for (const [key, s] of st) if (s.on && !inTop.has(key) && s.outSince == null) s.outSince = x;
-        for (const g of top) {
-          let s = st.get(g.key);
-          if (!s) st.set(g.key, s = { on: false, outSince: null, look: null, prev: gameColor.get(nameKey(g)) ?? null });
-          s.on = true; s.outSince = null;
-        }
-        top.map(g => st.get(g.key)).filter(s => s.look == null).sort((a, b) => (a.prev == null) - (b.prev == null)).forEach(take);
-        for (const [key, s] of st) {
-          if (!s.on || inTop.has(key)) continue;
-          if (x - s.outSince >= 6 * DAY) giveUp(s);   // the 7th day outside: grey
-          if (x - s.outSince >= 29 * DAY) s.on = false; // the 30th day outside: off the chart
-        }
-      }
       const styleOf = (s, fresh) => (s.look != null ? { color: COLORS[s.look], w: fresh ? 2.25 : 2, fresh } : { color: css('--neutral'), w: 1.25, grey: true });
-      const list = [...st].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s, isNew.has(key)), r: nowRank.get(key) || Infinity }))
+      const list = [...S.looks].filter(([, s]) => s.on).map(([key, s]) => ({ g: byKey.get(key), s, sty: styleOf(s, isNew.has(key)), r: nowRank.get(key) || Infinity }))
         .filter(e => !S.perDay || e.r <= TOP_N) // per day the top 20 changes too often to keep the games that left it
         .sort((a, b) => (a.sty.grey ? 1 : 0) - (b.sty.grey ? 1 : 0) || a.r - b.r);
-      for (const e of list) if (e.s.look != null && !gameColor.has(nameKey(e.g))) gameColor.set(nameKey(e.g), e.s.look);
       const outside = list.filter(e => e.r > TOP_N).length;
       // One point per daily reading from the game's first to its last; a reading it is missing from breaks the line.
       const line = g => pasteDates.filter(x => x >= g.pts[0].x && x <= g.pts[g.pts.length - 1].x)
@@ -1768,11 +1778,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     gameTiles('topgame-tiles', top, 'topgame');
   }
   document.querySelectorAll('.topn-title').forEach(h => { h.textContent = `Top ${TOP_N} games over time`; });
-  gameCharts({ games: dayGames, released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '-day', unit: 'Plays', perDay: true, dayText: fmtDay });
+  const [dayLooks, bhLooks] = gameLooks([{ games: dayGames, perDay: true }, { games: bhGames }]);
+  gameCharts({ looks: dayLooks, games: dayGames, released: relDates('spindex', 'game_release_date'), firstPlay, sfx: '-day', unit: 'Plays', perDay: true, dayText: fmtDay });
   // Each game reading at Stake covers the 24 hours up to it; read_hour_utc says when that was (missing for the estimated days).
   const bhHour = new Map(toXY(get('bonushunt', 'read_hour_utc', 'Hacksaw Gaming')).map(p => [p.x, fmtClock(p.x + Math.round(p.y * 60) * 60000)]));
   const bhSpan = x => (bhHour.has(x) ? `24 hours to ${fmtDay(x)}, ${bhHour.get(x)} UTC` : `24 hours to ${fmtDay(x)}`);
-  gameCharts({ games: bhGames, released: bhReleased, sfx: '-bh', unit: 'Spins at Stake', dayText: bhSpan,
+  gameCharts({ looks: bhLooks, games: bhGames, released: bhReleased, sfx: '-bh', unit: 'Spins at Stake', dayText: bhSpan,
     estNote: 'Dotted: a rough estimate of the days before the first reading on 18 Dec 2026, from that reading\'s 24-hour, 7-day and 30-day totals: each part adds up to the right total, but the day-to-day shape is a guess.' });
   // The Spindex / Bonushunt switch: both are drawn while on screen (full width), then one is hidden.
   (function gamesSource() {
