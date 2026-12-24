@@ -16,11 +16,8 @@
 # Lines starting with "ALL |" (every studio with its exact plays) are only kept in the raw copy.
 # Before its rows are saved, the paste's text is copied unchanged into data/manual/spindex-raw/, which only ever
 # gains files: every reading stays on record as it was read, so it can be read again if a parser bug turns up.
-# The text in data/manual/spindex-paste*.txt comes either from a person's copy-paste or from the daily
-# Claude task (agent/spindex-daily.md), which reads the pages in the Claude app's own browser. Each computer
-# that runs the task has its own paste file (spindex-paste.txt on the PC, spindex-paste-mac.txt on the Mac),
-# so two computers never edit the same file. Spindex agreed to automated collection, but its site blocks
-# scripts, so nothing here downloads the page. After a successful read a paste file is emptied.
+# The text in data/manual/spindex-paste*.txt comes from the daily reading (agent/spindex-daily.md) or from a copy-paste
+# by hand. Nothing here downloads a page. After a successful read a paste file is emptied.
 . (Join-Path $PSScriptRoot '../lib/common.ps1')
 
 $day = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd', $Inv)

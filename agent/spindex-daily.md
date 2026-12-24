@@ -1,15 +1,15 @@
 # Daily Spindex reading
 
-Instructions for the scheduled task in the Claude desktop app that reads Spindex once a day.
+Instructions for the scheduled task that reads Spindex once a day.
 
-You run unattended on one of the user's computers. Open three Spindex pages in the Claude app's built-in browser and run one read-only line of code in each. A script in this repository then turns the results into your paste file, and you commit and push that one file. GitHub does the rest. Keep the run short: don't research, explore the repo or open extra pages.
+The task runs unattended. Open three Spindex pages in the Claude app's built-in browser and run one read-only line of code in each. A script in this repository then turns the results into your paste file, and you commit and push that one file. GitHub does the rest. Keep the run short: don't research, explore the repo or open extra pages.
 
-Your paste file is the one your task prompt names: `data/manual/spindex-paste.txt` on the Windows PC, `data/manual/spindex-paste-mac.txt` on the Mac. If your prompt names none, use `data/manual/spindex-paste.txt`.
+Your paste file is the one your task prompt names. If it names none, use `data/manual/spindex-paste.txt`.
 
-Spindex gave the user permission for automated collection in December 2026. Its site is behind a Cloudflare bot check. Follow these rules:
+Spindex's site is behind a Cloudflare bot check. Follow these rules:
 
 - Open spindex.net only in the Claude app's built-in browser (the `Claude_Browser` tools). Never use curl, Invoke-WebRequest, WebFetch or any script to load a page.
-- The only code to run in a page is the line in step 3, copied exactly. It reads the page that is open and changes nothing. The user approved it on 21 December 2026.
+- The only code to run in a page is the line in step 3, copied exactly. It reads the page that is open and changes nothing. It was approved on 21 December 2026.
 - If a page shows "Just a moment…", "Verify you are human", a checkbox or any CAPTCHA, or the code returns `BOT CHECK`, stop at once:
   - Click nothing, retry nothing, try no other way in.
   - Write nothing, and end with one line saying Spindex showed a bot check.
@@ -22,7 +22,7 @@ Spindex gave the user permission for automated collection in December 2026. Its 
 1. **Pull.** Go to the repository folder named in your task prompt and run `git pull --rebase`.
 2. **Check whether there's anything to do.** Stop with a one-line note if either is true:
    - Any `data/manual/spindex-paste*.txt` file contains a letter or digit. That means a reading hasn't been processed by GitHub yet. Say so, because if it stays like that for more than a day, GitHub's collect run is failing on it.
-   - `data/manual/spindex.csv` already has rows dated today in UTC (lines that start with `"YYYY-MM-DD"`). Another computer read it today.
+   - `data/manual/spindex.csv` already has rows dated today in UTC (lines that start with `"YYYY-MM-DD"`). It has been read today.
 3. **Read the pages.** In one `browser_batch`: navigate to `https://spindex.net/providers` and run the code with `javascript_tool`, then navigate to `https://spindex.net/providers/hacksaw-gaming` and run it again. After that, in a second `browser_batch`: navigate to `https://spindex.net/slot-demos/wanted-dead-or-a-wild` and run `find` with the query `Tracked across`. The code:
 
    ```js

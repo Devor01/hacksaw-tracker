@@ -38,7 +38,7 @@ def strings(value):
 
 
 def results():
-    """Every piece of text from the browser in this computer's recent sessions."""
+    """Every piece of text from the browser in the recent sessions on this computer."""
     base = os.path.expanduser('~/.claude/projects')
     since = time.time() - MAX_AGE_H * 3600
     for path in glob.glob(base + '/*/*/tool-results/*.txt') + glob.glob(base + '/*/*.jsonl'):
