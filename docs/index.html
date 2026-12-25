@@ -210,8 +210,8 @@
     </section>
     <section class="card">
       <h3>Casino win per day on Hacksaw games at Stake</h3>
-      <p class="what">What players bet minus what they won back. Casinos pay Hacksaw a percentage of this. One big win can swing a whole day, so each point is the average of the last 30 days. The numbers are Stake's own, read once a day from bonushunt.gg.</p>
-      <div class="chart"><canvas id="c-health-kept" role="img" aria-label="Casino win per day on Hacksaw games at Stake, average of the last 30 days"></canvas></div>
+      <p class="what">What players bet each day minus what they won back, in US dollars. Below zero means players won more than they bet that day. Casinos pay Hacksaw a percentage of the casino win. A few very big wins or losses can swing a whole day. The numbers are Stake's own, read once a day from bonushunt.gg.</p>
+      <div class="chart"><canvas id="c-health-kept" role="img" aria-label="Casino win per day on Hacksaw games at Stake"></canvas></div>
     </section>
     <section class="card wide" id="plays-card">
       <h3>Spins per day at crypto casinos, Hacksaw and other studios (Spindex)</h3>
@@ -1128,7 +1128,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         plugins: { tooltip: { enabled: false, external: externalTip } },
         scales: {
           x: timeAxis(minX, maxX, !opt.readings),
-          y: { beginAtZero: !opt.noZero, grace: '14%', border: { display: false }, grid: { color: css('--grid') },
+          y: { beginAtZero: !opt.noZero, grace: '14%', border: { display: false },
+               // When values go below zero, the zero line stands out from the other lines.
+               grid: { color: c => css(c.tick && c.tick.value === 0 && c.chart.scales.y.min < 0 ? '--axis' : '--grid') },
                afterFit: axis => { if (up) axis.width = up.scales.y.width; },
                ticks: { maxTicksLimit: 6, padding: 10, callback: opt.tick || tickNum } }
         }
@@ -1469,7 +1471,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   })();
 
   // Hacksaw at Stake in three layers: spins (are players still there), money bet (the revenue base) and what the
-  // house kept (the noisy outcome, averaged over 30 days).
+  // house kept (the noisy outcome, below zero on days players won more than they bet). Each point is one day.
   (function stakeHealth() {
     const avgOver = (m, n) => [...m.keys()].sort((a, b) => a - b).map(x => {
       let sum = 0;
@@ -1481,7 +1483,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const spins = avgOver(bhMap('Hacksaw Gaming', 'bets'), BH_WIN), minX = spins.length ? spins[0].x : undefined;
     lineChart('c-health-spins', one('Spins', spins), { fmt: fmtNum });
     lineChart('c-health-money', one('Amount bet', avgOver(bhMap('Hacksaw Gaming'), BH_WIN)), { fmt: fmtMoney, tick: tickUsd, minX });
-    lineChart('c-health-kept', one('Casino win', avgOver(bhMap('Hacksaw Gaming', 'ggr_usd'), 30)), { fmt: fmtMoney, tick: tickSigned, minX });
+    lineChart('c-health-kept', one('Casino win', avgOver(bhMap('Hacksaw Gaming', 'ggr_usd'), BH_WIN)), { fmt: fmtMoney, tick: tickSigned, minX });
   })();
 
   // Spins and money a day on Stake, one tile each: all slots, without Engine games, every tracked studio and everyone else.
