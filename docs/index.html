@@ -76,13 +76,14 @@
   .xline { position: absolute; z-index: -1; width: 1px; background: var(--text-secondary); opacity: .75; pointer-events: none; }
   .chart { position: relative; height: 320px; }
   /* The newest day's bars in a side panel: opening it narrows every chart beside it alike, so their dates stay lined up. */
-  .beside.open { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .beside.open { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 24px; }
   .side { border-left: 1px solid var(--border); padding-left: 24px; min-width: 0; }
   .side-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .side-top h4 { font-size: 15px; margin: 0; }
   .side-top button { font: inherit; font-size: 20px; line-height: 1; width: 32px; height: 32px; flex: none; color: var(--text-secondary); background: transparent; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; }
   .side-top button:hover { color: var(--text-primary); }
   .side .caption { margin: 2px 0 10px; }
+  .day-card + .side { padding-top: 32px; }
   .wide .chart { height: 380px; }
   .wide .chart.tall { height: 700px; }
   .card > h4 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 28px 0 12px; }
@@ -94,7 +95,8 @@
   .slide { display: block; margin: 12px 0 4px; color: var(--text-secondary); font-size: 13px; }
   .slide input { display: block; width: 100%; margin: 0 0 6px; accent-color: var(--series-1); cursor: pointer; }
   /* Two handles on one track: only the handles take the pointer, so both can be reached. */
-  .range { position: relative; height: 24px; margin: 0 0 4px; }
+  .range { position: relative; height: 42px; margin: 0; }
+  .range span { position: absolute; top: 24px; font-size: 12px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .range::before, .range i { content: ''; position: absolute; top: 9px; height: 6px; border-radius: 3px; }
   .range::before { left: 0; right: 0; background: var(--axis); }
   .range i { background: var(--series-1); }
@@ -170,7 +172,10 @@
     .grid, .split { grid-template-columns: 1fr; }
     .tiles, .minis, .minis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .beside.open { grid-template-columns: minmax(0, 1fr); }
-    .side { order: -1; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 6px; }
+    .side, .day-card + .side { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 6px; }
+    /* One column: each source's bars open above its own chart. */
+    #stake-side { order: 1; margin-bottom: 16px; } #share-pair > :first-child { order: 2; }
+    #spindex-side { order: 3; margin-top: 24px; } #share-pair > .day-card { order: 4; }
   }
   @media (max-width: 600px) {
     .viz-root { padding: 18px 12px 40px; }
@@ -261,7 +266,7 @@
       <div class="toggles" id="stake-toggles">
         <div role="group" aria-label="Spins or amount bet"><button type="button" data-m="bets" aria-pressed="true">Spins</button><button type="button" data-m="wagered_usd" aria-pressed="false">Amount bet</button></div>
         <div role="group" aria-label="With or without Stake Engine"><button type="button" data-e="0" aria-pressed="true">With Stake Engine</button><button type="button" data-e="1" aria-pressed="false">Without Stake Engine</button></div>
-        <div role="group" aria-label="Newest day"><button type="button" data-side="1" aria-pressed="false" aria-controls="stake-side">Newest day as bars</button></div>
+        <div role="group" aria-label="Newest day"><button type="button" data-side="1" aria-pressed="false" aria-controls="stake-side spindex-side">Newest day as bars</button></div>
       </div>
       <div class="beside" id="share-pair">
       <div>
@@ -269,6 +274,12 @@
       <div data-view="wagered_usd-0"><div class="chart"><canvas id="c-ss-wagered_usd-0" role="img" aria-label="Each studio's percentage of money bet on slots at Stake"></canvas></div></div>
       <div data-view="bets-1"><div class="chart"><canvas id="c-ss-bets-1" role="img" aria-label="Each studio's percentage of slot spins at Stake, without Stake Engine"></canvas></div></div>
       <div data-view="wagered_usd-1"><div class="chart"><canvas id="c-ss-wagered_usd-1" role="img" aria-label="Each studio's percentage of money bet on slots at Stake, without Stake Engine"></canvas></div></div>
+      </div>
+      <aside class="side" id="stake-side" aria-label="Newest day at Stake" hidden>
+        <div class="side-top"><h4 id="stake-side-day"></h4><button type="button" id="stake-side-close" aria-label="Close">×</button></div>
+        <p class="caption" id="stake-side-what"></p>
+        <div class="chart"><canvas id="c-ssr" role="img"></canvas></div>
+      </aside>
       <div class="day-card">
       <h3 class="sub-h">Each studio's percentage of slot spins at crypto casinos (Spindex)</h3>
       <p class="what">Each studio's percentage of all the spins Spindex recorded that day at <span class="ncas">17</span> crypto casinos. OpenRGS (other studios on Hacksaw's platform) and Stake Engine (small studios on Stake's platform) are one line each. Read once a day from Spindex.</p>
@@ -276,14 +287,12 @@
       <div class="chart"><canvas id="c-day-share" role="img" aria-label="Each studio's percentage of slot spins at crypto casinos, recorded by Spindex"></canvas></div>
       <p class="caption" id="day-note" hidden></p>
       </div>
-      </div>
-      <aside class="side" id="stake-side" aria-label="Newest day at Stake" hidden>
-        <div class="side-top"><h4 id="stake-side-day"></h4><button type="button" id="stake-side-close" aria-label="Close">×</button></div>
-        <p class="caption" id="stake-side-what"></p>
-        <div class="chart"><canvas id="c-ssr" role="img"></canvas></div>
+      <aside class="side" id="spindex-side" aria-label="Newest day on Spindex" hidden>
+        <div class="side-top"><h4 id="spindex-side-day"></h4></div>
+        <p class="caption">Percentage of the spins Spindex recorded.</p>
+        <div class="chart"><canvas id="c-day-bars" role="img"></canvas></div>
       </aside>
       </div>
-      <p class="caption" id="stake-note"></p>
       <details class="fold" open id="stake-tiles-card"><summary>Show spins and amount bet per day at Stake, one chart per studio</summary>
         <p class="caption" id="stake-tiles-what"></p>
         <h4>Amount bet per day</h4>
@@ -502,6 +511,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (a >= 1e3) return trim0((v / 1e3).toFixed(a >= 1e4 ? 0 : 1)) + 'K';
     return fmtInt(v);
   };
+  const fmtDots = x => { const [y, m, d] = new Date(x).toISOString().slice(2, 10).split('-'); return `${d}.${m}.${y}`; }; // 24.12.26
   const fmtInt = v => Math.round(v).toLocaleString('en-US');
   const fmtPct = v => v.toFixed(1) + '%';
   const fmtShare = v => (Math.abs(v) < 1 ? v.toFixed(2) : v.toFixed(1)) + '%';
@@ -1147,8 +1157,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   }
 
   // Charts that share a hover line: a slider under them with a handle at each end picks the days they show, at least a week. They open
-  // on everything. from = the first day both sources have.
-  function pickDays(ids, from) {
+  // on everything. Each handle's date stands under it.
+  function pickDays(ids) {
     const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean), WEEK_DAYS = 7;
     if (!charts.length) return;
     const { min: first, max: last } = charts[0].scales.x, total = Math.round((last - first) / DAY);
@@ -1156,9 +1166,19 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const bar = document.createElement('div');
     bar.className = 'slide';
     bar.innerHTML = '<div class="range"><i></i>' + ['First', 'Last'].map((n, k) =>
-      `<input type="range" min="0" max="${total}" step="1" value="${k * total}" aria-label="${n} day shown in the charts">`).join('') + '</div><span></span>';
+      `<input type="range" min="0" max="${total}" step="1" value="${k * total}" aria-label="${n} day shown in the charts">`).join('') + '<span></span><span></span></div>';
     charts[charts.length - 1].canvas.parentElement.after(bar);
-    const [a, b] = bar.querySelectorAll('input'), fill = bar.querySelector('i');
+    const [a, b] = bar.querySelectorAll('input'), [da, db] = bar.querySelectorAll('span'), track = bar.firstChild, fill = bar.querySelector('i');
+    // Dates centred under their handles, kept inside the track and apart from each other.
+    const placeDates = () => {
+      const w = track.clientWidth, tw = Math.max(da.offsetWidth, db.offsetWidth), gap = tw + 8, mid = el => 10 + (w - 20) * el.value / total;
+      if (!w) return;
+      let l = mid(a) - tw / 2, r = mid(b) - tw / 2;
+      if (r - l < gap) { const m = (l + r) / 2; l = m - gap / 2; r = m + gap / 2; }
+      l = Math.max(0, Math.min(l, w - tw - gap)); r = Math.min(w - tw, Math.max(r, l + gap)); l = Math.min(l, r - gap);
+      da.style.left = l + 'px'; db.style.left = r + 'px';
+    };
+    new ResizeObserver(placeDates).observe(track);
     const show = moved => {
       if (moved === a) a.value = Math.min(+a.value, b.value - WEEK_DAYS); else b.value = Math.max(+b.value, +a.value + WEEK_DAYS);
       const start = first + a.value * DAY, end = first + b.value * DAY;
@@ -1167,8 +1187,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       fill.style.left = at(+a.value); fill.style.right = at(total - b.value);
       a.style.zIndex = +a.value > total / 2 ? 2 : 1; b.style.zIndex = +a.value > total / 2 ? 1 : 2; // close together at one end: the one that can still move is on top
       for (const [el, t] of [[a, start], [b, end]]) el.setAttribute('aria-valuetext', fmtDay(t));
-      bar.lastChild.textContent = `Showing ${fmtDay(start)} to ${fmtDay(end)}. Drag either end of the slider to choose the days.` +
-        (from > start ? ` Spindex's numbers start on ${fmtDay(from)}.` : '');
+      da.textContent = fmtDots(start); db.textContent = fmtDots(end); placeDates();
       for (const c of charts) {
         // A chart without any numbers on these days says so, instead of showing an empty scale.
         c.$none = !c.data.datasets.some(ds => ds.data.some(p => p.x >= start && p.x <= end));
@@ -1179,10 +1198,10 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     [a, b].forEach(el => el.addEventListener('input', () => show(el)));
     show();
   }
-  // The first and last day of two daily sources together, and the first day both have.
+  // The first and last day of two daily sources together.
   const spanOf = (a, b) => {
-    const s = [a, b].map(m => [...m.keys()]).filter(d => d.length);
-    return s.length ? { minX: Math.min(...s.flat()), maxX: Math.max(...s.flat()), shared: Math.max(...s.map(d => Math.min(...d))) } : {};
+    const days = [...a.keys(), ...b.keys()];
+    return days.length ? { minX: Math.min(...days), maxX: Math.max(...days) } : {};
   };
 
   function showEmpty(box) {
@@ -1479,13 +1498,13 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const engine = { name: ENGINE, color: '--series-6', m: engineDay };
     // All studios (1.3M a day) would flatten the rest, so it's a tile only.
     // Under it the same studios by Stake's own count, on the same dates, with one hover line through both.
-    const { minX, maxX, shared } = spanOf(dayAll, bhAll), shown = [own].concat(rivals, [engine]);
+    const { minX, maxX } = spanOf(dayAll, bhAll), shown = [own].concat(rivals, [engine]);
     lineChart('c-plays', shown.map(g => ({ name: g.name, color: g.color, points: dayXY(g.m) })),
       { fmt: fmtNum, minX, maxX, yRoom: '100M', source: 'Spindex', val: both(fmtNum) });
     lineChart('c-stake-plays', shown.map(g => ({ name: g.name, color: g.color, points: bhAvgLine(bhMap(g === own ? 'Hacksaw Gaming' : g.name, 'bets')) })),
       { fmt: fmtNum, under: 'c-plays', source: 'Stake', val: both(fmtNum) });
     linkHover('c-plays', 'c-stake-plays');
-    pickDays(['c-plays', 'c-stake-plays'], shared);
+    pickDays(['c-plays', 'c-stake-plays']);
     const rest = new Map([...dayAll].map(([x, v]) => [x, v - (dayOwn.get(x) || 0)]));
     const groups = [own, { name: 'All studios', color: '--text-secondary', m: dayAll }, { name: 'All studios except Hacksaw', color: '--text-secondary', m: rest }]
       .concat(rivals, [{ name: RGS, color: '--series-2', m: rgsDay }, engine]);
@@ -1536,7 +1555,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // Stake, from Bonushunt: shares of the money bet, each point one day (BH_WIN).
   (function stakeMoney() {
     // Each view: one line per tracked studio plus 'Everyone else'. Its newest day is a ranked list in the side panel.
-    const { minX, maxX, shared } = spanOf(dayAll, bhAll), views = {};
+    const { minX, maxX } = spanOf(dayAll, bhAll), views = {};
     for (const m of ['bets', 'wagered_usd']) for (const ex of [false, true]) {
       const lines = BH_STUDIOS.filter(([n]) => !(ex && n === 'Stake Engine'))
         .map(([n, c]) => ({ name: n, color: c, width: n === 'Hacksaw Gaming' ? 2.75 : 2, points: stakeShare(n, ex, m) }))
@@ -1551,28 +1570,40 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         [[RGS, '--series-2', rgsDay], [ENGINE, '--series-6', engineDay]]).map(([name, color, m]) => ({ name, color, points: dayShare(m) })),
         { fmt: fmtShare, tick: tickPct, under: tops[0], source: 'Spindex', val: both(fmtShare) });
       linkHover(tops, 'c-day-share');
-      pickDays([...tops, 'c-day-share'], shared);
+      pickDays([...tops, 'c-day-share']);
     }
     // Every view is drawn while on screen, so each gets its full width; then all but the chosen one are hidden.
     const view = { m: 'bets', e: '0', side: false }, tg = document.getElementById('stake-toggles'), side = document.getElementById('stake-side');
-    // The bars of the chosen view, drawn when the panel is open so they fit its width.
-    const drawSide = () => {
-      const canvas = document.getElementById('c-ssr'), old = Chart.getChart(canvas), lines = views[view.m + '-' + view.e];
+    const spindexSide = document.getElementById('spindex-side'), spindexBars = dayAll.size > 1 && biggest.length > 0;
+    // The newest day's bars, drawn when the panel is open so they fit its width: Stake's for the chosen view, and Spindex's beside its chart.
+    const bars = (id, rows, label, title) => {
+      const canvas = document.getElementById(id), old = Chart.getChart(canvas), last = r => r.name === 'Everyone else';
       if (old) old.destroy();
-      const x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
-      const rows = lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean)
-        .sort((a, b) => (a.name === 'Everyone else') - (b.name === 'Everyone else') || b.v - a.v);   // highest first, everyone else last
+      canvas.setAttribute('aria-label', label);
+      barChart(canvas, rows.sort((a, b) => last(a) - last(b) || b.v - a.v), { fmt: fmtShare, horizontal: true, rowHeight: 26, title }); // highest first, everyone else last
+    };
+    const drawSide = () => {
+      const lines = views[view.m + '-' + view.e], x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
       const what = `Percentage of ${view.m === 'bets' ? 'slot spins' : 'money bet on slots'} at Stake` + (view.e === '1' ? ', without Stake Engine' : '');
-      document.getElementById('stake-side-day').textContent = fmtDay(x);
+      document.getElementById('stake-side-day').textContent = 'Stake, ' + fmtDay(x);
       document.getElementById('stake-side-what').textContent = what + '.';
-      canvas.setAttribute('aria-label', `${what}, ${fmtDay(x)}`);
-      barChart(canvas, rows, { fmt: fmtShare, horizontal: true, rowHeight: 26, title: `${view.m === 'bets' ? 'Spins' : 'Amount bet'}, ${fmtDay(x)}` });
+      bars('c-ssr', lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean),
+        `${what}, ${fmtDay(x)}`, `${view.m === 'bets' ? 'Spins' : 'Amount bet'}, ${fmtDay(x)}`);
+      if (!spindexBars) return;
+      // Spindex's 10 biggest studios, the two groups and everyone else. A studio has the same colour as in Stake's bars (PG Soft's is
+      // taken here by OpenRGS, so it stays grey).
+      const all = dayAll.get(lastDay), color = n => (BH_STUDIOS.find(([b]) => b === n) || [n, providerColor(n)])[1];
+      const rows = biggest.slice(0, 10).map(n => ({ name: n === 'Pocket Games Soft' ? 'PG Soft' : n, color: css(color(n)), v: 100 * dayPlays(n).get(lastDay) / all }))
+        .concat([[RGS, '--series-2', rgsDay], [ENGINE, '--series-6', engineDay]].filter(([, , m]) => m.has(lastDay)).map(([n, c, m]) => ({ name: n, color: css(c), v: 100 * m.get(lastDay) / all })));
+      rows.push({ name: 'Everyone else', color: css('--neutral'), v: 100 - rows.reduce((a, r) => a + r.v, 0) });
+      document.getElementById('spindex-side-day').textContent = 'Spindex, ' + fmtDay(lastDay);
+      bars('c-day-bars', rows, `Percentage of the spins Spindex recorded, ${fmtDay(lastDay)}`, 'Spins, ' + fmtDay(lastDay));
     };
     const show = () => {
       document.querySelectorAll('#stake-card [data-view]').forEach(el => { el.hidden = el.dataset.view !== view.m + '-' + view.e; });
       tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',
         String(b.dataset.side ? view.side : b.dataset.m ? b.dataset.m === view.m : b.dataset.e === view.e)));
-      side.hidden = !view.side;
+      side.hidden = !view.side; spindexSide.hidden = !view.side || !spindexBars;
       document.getElementById('share-pair').classList.toggle('open', view.side);
       if (view.side) drawSide();
     };
@@ -1584,24 +1615,9 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     });
     const close = () => { view.side = false; show(); tg.querySelector('[data-side]').focus({ preventScroll: true }); };
     document.getElementById('stake-side-close').addEventListener('click', close);
-    side.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+    document.getElementById('share-pair').addEventListener('keydown', ev => { if (ev.key === 'Escape' && view.side) close(); });
     if (!bhDays.length) tg.querySelector('[data-side]').hidden = true;
     show();
-    if (!bhDays.length) return;
-    const x = bhDays[bhDays.length - 1], perDay = (n, m) => bhWeek(bhMap(n, m), x) / BH_WIN;
-    // Average bet over the 30 days to x: money bet divided by the number of bets.
-    const avgBet = n => {
-      const w = bhMap(n), b = bhMap(n, 'bets');
-      let sw = 0, sb = 0;
-      for (let i = 0; i < 30; i++) { const v = w.get(x - i * DAY), c = b.get(x - i * DAY); if (v != null && c != null) { sw += v; sb += c; } }
-      return sb ? sw / sb : null;
-    };
-    const bets = [['Stake Engine', 'Stake Engine'], ['Hacksaw', 'Hacksaw Gaming'], ['Pragmatic', 'Pragmatic Play'], ['Nolimit', 'Nolimit City']]
-      .map(([label, n]) => [label, avgBet(n)]).filter(([, v]) => v != null).map(([label, v]) => label + ' $' + v.toFixed(2));
-    const won = v => (v < 0 ? `players won ${fmtMoney(-v)} more than they bet` : `Stake kept ${fmtMoney(v)}`);
-    document.getElementById('stake-note').textContent = `On ${fmtDay(x)}, players bet ${fmtMoney(perDay('All slots'))} on all slots at Stake, and ${won(perDay('All slots', 'ggr_usd'))}. ` +
-      `On Hacksaw games they bet ${fmtMoney(perDay('Hacksaw Gaming'))}, and ${won(perDay('Hacksaw Gaming', 'ggr_usd'))}.` +
-      (bets.length ? ` Average bet per spin in the last 30 days: ${bets.join(', ')}.` : '');
   })();
 
   // Hacksaw at Stake in three layers: spins (are players still there), money bet (the revenue base) and what the
