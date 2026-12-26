@@ -93,6 +93,19 @@
   /* Under a chart whose history no longer fits at a readable width: drag to go back in time. */
   .slide { display: block; margin: 12px 0 4px; color: var(--text-secondary); font-size: 13px; }
   .slide input { display: block; width: 100%; margin: 0 0 6px; accent-color: var(--series-1); cursor: pointer; }
+  /* Two handles on one track: only the handles take the pointer, so both can be reached. */
+  .range { position: relative; height: 24px; margin: 0 0 4px; }
+  .range::before, .range i { content: ''; position: absolute; top: 9px; height: 6px; border-radius: 3px; }
+  .range::before { left: 0; right: 0; background: var(--axis); }
+  .range i { background: var(--series-1); }
+  .range input { position: absolute; inset: 0; height: 24px; margin: 0; appearance: none; -webkit-appearance: none; background: none; pointer-events: none; }
+  .range input::-webkit-slider-runnable-track { background: none; }
+  .range input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--series-1); border: 3px solid var(--surface-1); box-shadow: 0 0 0 1.5px var(--series-1); pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  .range input::-moz-range-track { background: none; }
+  .range input::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--series-1); border: 3px solid var(--surface-1); box-shadow: 0 0 0 1.5px var(--series-1); pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  .range input:focus-visible { outline: none; }
+  .range input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--text-primary); }
+  .range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--text-primary); }
   .big { padding: 12px 0 4px; }
   .big-value { font-family: var(--mono); font-size: 52px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
   .big-label { color: var(--text-secondary); font-size: 15px; margin-top: 8px; }
@@ -888,6 +901,17 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     }
   };
 
+  const noDays = {
+    id: 'noDays',
+    afterDatasetsDraw(chart) {
+      if (!chart.$none) return;
+      const a = chart.chartArea, ctx = chart.ctx, lines = [`${chart.$source} has no numbers`, 'for these days.'];
+      ctx.save(); ctx.font = F_LABEL; ctx.fillStyle = css('--text-secondary'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      lines.forEach((l, i) => ctx.fillText(l, (a.left + a.right) / 2, (a.top + a.bottom) / 2 - 10 + i * 20));
+      ctx.restore();
+    }
+  };
+
   // Quarters: a dotted line where each quarter starts, and its name at the top of the plot.
   const quarterLines = {
     id: 'quarterLines',
@@ -1122,24 +1146,37 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     show();
   }
 
-  // Charts that share a hover line but whose histories start on different days: they open with every day of the longer one, and a
-  // slider under them zooms in on the days both have. Once the extra days are few beside the shared ones, there is no slider.
-  function growHistory(ids, from) {
-    const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean);
-    if (charts.length < 2 || !isFinite(from)) return;
-    const { min: first, max: last } = charts[0].scales.x, extra = Math.round((from - first) / DAY);
-    if (extra <= 0.3 * (last - from) / DAY) return;
-    const bar = document.createElement('label');
+  // Charts that share a hover line: a slider under them with a handle at each end picks the days they show, at least a week. They open
+  // on everything. from = the first day both sources have.
+  function pickDays(ids, from) {
+    const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean), WEEK_DAYS = 7;
+    if (!charts.length) return;
+    const { min: first, max: last } = charts[0].scales.x, total = Math.round((last - first) / DAY);
+    if (total < 2 * WEEK_DAYS) return;
+    const bar = document.createElement('div');
     bar.className = 'slide';
-    bar.innerHTML = `<input type="range" min="0" max="${extra}" step="1" value="0" aria-label="First day shown in the charts"><span></span>`;
+    bar.innerHTML = '<div class="range"><i></i>' + ['First', 'Last'].map((n, k) =>
+      `<input type="range" min="0" max="${total}" step="1" value="${k * total}" aria-label="${n} day shown in the charts">`).join('') + '</div><span></span>';
     charts[charts.length - 1].canvas.parentElement.after(bar);
-    const input = bar.firstChild, show = () => {
-      const start = first + input.value * DAY;
-      bar.lastChild.textContent = `Showing ${fmtDay(start)} to ${fmtDay(last)}. ` +
-        (start > first ? `Drag the slider to the left to go back to ${fmtDay(first)}.` : `Spindex's numbers start on ${fmtDay(from)}. Drag the slider to the right to zoom in on the newest days.`);
-      for (const c of charts) { c.options.scales.x.min = start; c.update('none'); }
+    const [a, b] = bar.querySelectorAll('input'), fill = bar.querySelector('i');
+    const show = moved => {
+      if (moved === a) a.value = Math.min(+a.value, b.value - WEEK_DAYS); else b.value = Math.max(+b.value, +a.value + WEEK_DAYS);
+      const start = first + a.value * DAY, end = first + b.value * DAY;
+      // The line between the handles. A handle is 20 px wide and stops at the ends of the track, so its middle runs 10 px short of them.
+      const at = v => `calc(10px + (100% - 20px) * ${v / total})`;
+      fill.style.left = at(+a.value); fill.style.right = at(total - b.value);
+      a.style.zIndex = +a.value > total / 2 ? 2 : 1; b.style.zIndex = +a.value > total / 2 ? 1 : 2; // close together at one end: the one that can still move is on top
+      for (const [el, t] of [[a, start], [b, end]]) el.setAttribute('aria-valuetext', fmtDay(t));
+      bar.lastChild.textContent = `Showing ${fmtDay(start)} to ${fmtDay(end)}. Drag either end of the slider to choose the days.` +
+        (from > start ? ` Spindex's numbers start on ${fmtDay(from)}.` : '');
+      for (const c of charts) {
+        // A chart without any numbers on these days says so, instead of showing an empty scale.
+        c.$none = !c.data.datasets.some(ds => ds.data.some(p => p.x >= start && p.x <= end));
+        c.options.scales.y.ticks.display = !c.$none;
+        c.options.scales.x.min = start; c.options.scales.x.max = end; c.update('none');
+      }
     };
-    input.addEventListener('input', show);
+    [a, b].forEach(el => el.addEventListener('input', () => show(el)));
     show();
   }
   // The first and last day of two daily sources together, and the first day both have.
@@ -1199,7 +1236,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
                ticks: { maxTicksLimit: 6, padding: 10, callback: opt.tick || tickNum } }
         }
       },
-      plugins: [quarterLines, eventLines, crosshair, linked].concat(ends ? [endLabels(fmt)] : [])
+      plugins: [quarterLines, eventLines, crosshair, linked, noDays].concat(ends ? [endLabels(fmt)] : [])
     });
     chart.$tt = { fmt, val: opt.val, title: dp => (opt.readings ? fmtWhen(dp.parsed.x) : fmtDay(dp.parsed.x)) };
     chart.$tol = opt.readings ? 50 * 60000 : 0;
@@ -1448,7 +1485,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     lineChart('c-stake-plays', shown.map(g => ({ name: g.name, color: g.color, points: bhAvgLine(bhMap(g === own ? 'Hacksaw Gaming' : g.name, 'bets')) })),
       { fmt: fmtNum, under: 'c-plays', source: 'Stake', val: both(fmtNum) });
     linkHover('c-plays', 'c-stake-plays');
-    growHistory(['c-plays', 'c-stake-plays'], shared);
+    pickDays(['c-plays', 'c-stake-plays'], shared);
     const rest = new Map([...dayAll].map(([x, v]) => [x, v - (dayOwn.get(x) || 0)]));
     const groups = [own, { name: 'All studios', color: '--text-secondary', m: dayAll }, { name: 'All studios except Hacksaw', color: '--text-secondary', m: rest }]
       .concat(rivals, [{ name: RGS, color: '--series-2', m: rgsDay }, engine]);
@@ -1514,7 +1551,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         [[RGS, '--series-2', rgsDay], [ENGINE, '--series-6', engineDay]]).map(([name, color, m]) => ({ name, color, points: dayShare(m) })),
         { fmt: fmtShare, tick: tickPct, under: tops[0], source: 'Spindex', val: both(fmtShare) });
       linkHover(tops, 'c-day-share');
-      growHistory([...tops, 'c-day-share'], shared);
+      pickDays([...tops, 'c-day-share'], shared);
     }
     // Every view is drawn while on screen, so each gets its full width; then all but the chosen one are hidden.
     const view = { m: 'bets', e: '0', side: false }, tg = document.getElementById('stake-toggles'), side = document.getElementById('stake-side');
