@@ -75,6 +75,14 @@
   .linked { position: relative; isolation: isolate; }
   .xline { position: absolute; z-index: -1; width: 1px; background: var(--text-secondary); opacity: .75; pointer-events: none; }
   .chart { position: relative; height: 320px; }
+  /* The newest day's bars in a side panel: opening it narrows every chart beside it alike, so their dates stay lined up. */
+  .beside.open { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .side { border-left: 1px solid var(--border); padding-left: 24px; min-width: 0; }
+  .side-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .side-top h4 { font-size: 15px; margin: 0; }
+  .side-top button { font: inherit; font-size: 20px; line-height: 1; width: 32px; height: 32px; flex: none; color: var(--text-secondary); background: transparent; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; }
+  .side-top button:hover { color: var(--text-primary); }
+  .side .caption { margin: 2px 0 10px; }
   .wide .chart { height: 380px; }
   .wide .chart.tall { height: 700px; }
   .card > h4 { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 28px 0 12px; }
@@ -148,6 +156,8 @@
   @media (max-width: 980px) {
     .grid, .split { grid-template-columns: 1fr; }
     .tiles, .minis, .minis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .beside.open { grid-template-columns: minmax(0, 1fr); }
+    .side { order: -1; border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 6px; }
   }
   @media (max-width: 600px) {
     .viz-root { padding: 18px 12px 40px; }
@@ -190,7 +200,7 @@
   </ul>
 
   <h2 id="hacksaw">Hacksaw</h2>
-  <p class="lead">How much Hacksaw's own games are played. The last chart puts them next to other studios.</p>
+  <p class="lead">How much Hacksaw's own games are played. The last two charts put them next to other studios.</p>
   <div class="grid">
     <section class="card wide">
       <h3>Hacksaw spins per day at Stake</h3>
@@ -219,7 +229,11 @@
       <details class="fold warn engine-why" open><summary><b>Spindex only records a small part of all spins, and almost none at Stake.</b> Use the lines to see if play goes up or down. Stake Engine looks much too small here. <span class="warn-more"></span></summary><div class="engine-why-body"></div></details>
       <div class="chart"><canvas id="c-plays" role="img" aria-label="Spins per day at crypto casinos: Hacksaw, other studios and Stake Engine, recorded by Spindex"></canvas></div>
       <div class="empty" hidden>No Spindex numbers yet.</div>
-      <details class="fold" open><summary>Show one chart per studio</summary>
+      <h3 class="sub-h">Spins per day at Stake, Hacksaw and other studios</h3>
+      <p class="what">Every spin on the same studios' games at Stake. The numbers are Stake's own, read once a day from bonushunt.gg.</p>
+      <div class="chart"><canvas id="c-stake-plays" role="img" aria-label="Spins per day at Stake: Hacksaw, other studios and Stake Engine"></canvas></div>
+      <div class="empty" hidden>No Stake numbers yet.</div>
+      <details class="fold" open><summary>Show one chart per studio (Spindex)</summary>
         <p class="caption" id="plays-note"></p>
         <div class="minis four" id="plays-tiles"></div>
       </details>
@@ -234,31 +248,42 @@
       <div class="toggles" id="stake-toggles">
         <div role="group" aria-label="Spins or amount bet"><button type="button" data-m="bets" aria-pressed="true">Spins</button><button type="button" data-m="wagered_usd" aria-pressed="false">Amount bet</button></div>
         <div role="group" aria-label="With or without Stake Engine"><button type="button" data-e="0" aria-pressed="true">With Stake Engine</button><button type="button" data-e="1" aria-pressed="false">Without Stake Engine</button></div>
+        <div role="group" aria-label="Newest day"><button type="button" data-side="1" aria-pressed="false" aria-controls="stake-side">Newest day as bars</button></div>
       </div>
-      <div data-view="bets-0"><div class="chart"><canvas id="c-ss-bets-0" role="img" aria-label="Each studio's percentage of slot spins at Stake"></canvas></div><div class="chart"><canvas id="c-ssr-bets-0" role="img" aria-label="Each studio's percentage of slot spins at Stake on the newest day"></canvas></div></div>
-      <div data-view="wagered_usd-0"><div class="chart"><canvas id="c-ss-wagered_usd-0" role="img" aria-label="Each studio's percentage of money bet on slots at Stake"></canvas></div><div class="chart"><canvas id="c-ssr-wagered_usd-0" role="img" aria-label="Each studio's percentage of money bet on slots at Stake on the newest day"></canvas></div></div>
-      <div data-view="bets-1"><div class="chart"><canvas id="c-ss-bets-1" role="img" aria-label="Each studio's percentage of slot spins at Stake, without Stake Engine"></canvas></div><div class="chart"><canvas id="c-ssr-bets-1" role="img" aria-label="Each studio's percentage of slot spins at Stake on the newest day, without Stake Engine"></canvas></div></div>
-      <div data-view="wagered_usd-1"><div class="chart"><canvas id="c-ss-wagered_usd-1" role="img" aria-label="Each studio's percentage of money bet on slots at Stake, without Stake Engine"></canvas></div><div class="chart"><canvas id="c-ssr-wagered_usd-1" role="img" aria-label="Each studio's percentage of money bet on slots at Stake on the newest day, without Stake Engine"></canvas></div></div>
+      <div class="beside" id="share-pair">
+      <div>
+      <div data-view="bets-0"><div class="chart"><canvas id="c-ss-bets-0" role="img" aria-label="Each studio's percentage of slot spins at Stake"></canvas></div></div>
+      <div data-view="wagered_usd-0"><div class="chart"><canvas id="c-ss-wagered_usd-0" role="img" aria-label="Each studio's percentage of money bet on slots at Stake"></canvas></div></div>
+      <div data-view="bets-1"><div class="chart"><canvas id="c-ss-bets-1" role="img" aria-label="Each studio's percentage of slot spins at Stake, without Stake Engine"></canvas></div></div>
+      <div data-view="wagered_usd-1"><div class="chart"><canvas id="c-ss-wagered_usd-1" role="img" aria-label="Each studio's percentage of money bet on slots at Stake, without Stake Engine"></canvas></div></div>
+      <div class="day-card">
+      <h3 class="sub-h">Each studio's percentage of slot spins at crypto casinos (Spindex)</h3>
+      <p class="what">Each studio's percentage of all the spins Spindex recorded that day at <span class="ncas">17</span> crypto casinos. OpenRGS (other studios on Hacksaw's platform) and Stake Engine (small studios on Stake's platform) are one line each. Read once a day from Spindex.</p>
+      <details class="fold warn engine-why" open><summary><b>Spindex only records a small part of all spins, and almost none at Stake.</b> Use the lines to see who goes up or down. Stake Engine looks much too small here. <span class="warn-more"></span></summary><div class="engine-why-body"></div></details>
+      <div class="chart"><canvas id="c-day-share" role="img" aria-label="Each studio's percentage of slot spins at crypto casinos, recorded by Spindex"></canvas></div>
+      <p class="caption" id="day-note" hidden></p>
+      </div>
+      </div>
+      <aside class="side" id="stake-side" aria-label="Newest day at Stake" hidden>
+        <div class="side-top"><h4 id="stake-side-day"></h4><button type="button" id="stake-side-close" aria-label="Close">×</button></div>
+        <p class="caption" id="stake-side-what"></p>
+        <div class="chart"><canvas id="c-ssr" role="img"></canvas></div>
+      </aside>
+      </div>
       <p class="caption" id="stake-note"></p>
-      <details class="fold" open id="stake-tiles-card"><summary>Show spins and amount bet per day, one chart per studio</summary>
+      <details class="fold" open id="stake-tiles-card"><summary>Show spins and amount bet per day at Stake, one chart per studio</summary>
         <p class="caption" id="stake-tiles-what"></p>
         <h4>Amount bet per day</h4>
         <div class="minis" id="stake-money-tiles"></div>
         <h4>Spins per day</h4>
         <div class="minis" id="stake-spin-tiles"></div>
       </details>
-    </section>
-    <section class="card wide day-card">
-      <h3>Each studio's percentage of slot spins at crypto casinos (Spindex)</h3>
-      <p class="what">Each studio's percentage of all the spins Spindex recorded that day at <span class="ncas">17</span> crypto casinos. OpenRGS (other studios on Hacksaw's platform) and Stake Engine (small studios on Stake's platform) are one line each. Read once a day from Spindex.</p>
-      <details class="fold warn engine-why" open><summary><b>Spindex only records a small part of all spins, and almost none at Stake.</b> Use the lines to see who goes up or down. Stake Engine looks much too small here. <span class="warn-more"></span></summary><div class="engine-why-body"></div></details>
-      <div class="chart"><canvas id="c-day-share" role="img" aria-label="Each studio's percentage of slot spins at crypto casinos, recorded by Spindex"></canvas></div>
-      <p class="caption" id="day-note" hidden></p>
-      <details class="fold" open><summary>Show one chart per studio</summary>
+      <div class="day-card">
+      <details class="fold" open><summary>Show one chart per studio (Spindex)</summary>
         <p class="caption">Each chart has its own scale.</p>
         <div class="minis four" id="day-tiles"></div>
       </details>
-      <details class="fold" open><summary>Show the 20 biggest studios on the newest day</summary>
+      <details class="fold" open><summary>Show the 20 biggest studios on the newest day (Spindex)</summary>
         <div class="chart"><canvas id="c-league" role="img" aria-label="The 20 biggest studios' percentage of slot spins at crypto casinos on the newest day, recorded by Spindex"></canvas></div>
         <div class="empty" hidden>No Spindex numbers yet.</div>
       </details>
@@ -270,6 +295,7 @@
         <h4>Spins per day, one chart per studio</h4>
         <div class="minis four" id="rgs-tiles"></div>
       </details>
+      </div>
     </section>
   </div>
 
@@ -770,6 +796,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const near = Chart.Interaction.modes.nearest(chart, e, { axis: 'x', intersect: false }, useFinalPosition);
     if (!near.length) return [];
     const x = chart.data.datasets[near[0].datasetIndex].data[near[0].index].x, tol = chart.$tol || 0;
+    // Where this chart has no days yet but the one it shares a hover line with does: nothing, instead of jumping to a far day.
+    if (chart.$partners && !tol && Math.abs(chart.scales.x.getValueForPixel(e.x) - x) > 1.5 * DAY) return [];
     const out = [];
     chart.data.datasets.forEach((ds, di) => {
       if (!chart.isDatasetVisible(di)) return;
@@ -811,7 +839,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     id: 'crosshair',
     beforeDatasetsDraw(chart) {
       const act = chart.tooltip ? chart.tooltip.getActiveElements() : [];
-      if (!act.length || chart.$partner) return; // two charts that share one hover line: linkHover draws it
+      if (!act.length || chart.$partners) return; // two charts that share one hover line: linkHover draws it
       const x = Math.round(act[0].element.x) + 0.5, a = chart.chartArea, ctx = chart.ctx;
       ctx.save(); ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke(); ctx.restore();
@@ -819,19 +847,27 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   };
 
   // Two charts under each other with the same time axis share one hover line: hovering either draws a single line down through
-  // both plots, with a dot on every line it meets in both. The hovered chart shows the tooltip.
-  function linkHover(topId, bottomId) {
-    const pair = [topId, bottomId].map(id => Chart.getChart(document.getElementById(id)));
-    if (pair.some(c => !c || !c.$tt)) return;
-    const card = pair[0].canvas.closest('.card'), line = document.createElement('div');
+  // both plots, with a dot on every line it meets in both. The hovered chart shows the tooltip. The top one can be several charts
+  // that take turns behind buttons: the one on screen counts.
+  function linkHover(topIds, bottomId) {
+    const at = id => Chart.getChart(document.getElementById(id)), tops = [].concat(topIds).map(at).filter(c => c && c.$tt), low = at(bottomId);
+    if (!tops.length || !low || !low.$tt) return;
+    const card = low.canvas.closest('.card'), line = document.createElement('div');
     line.className = 'xline'; line.hidden = true;
     card.classList.add('linked'); card.prepend(line);
-    pair[0].$partner = pair[1]; pair[1].$partner = pair[0];
+    low.$partners = tops; tops.forEach(c => { c.$partners = [low]; });
   }
+  const partnerOf = chart => (chart.$partners || []).find(c => c.canvas.offsetParent);
+  // Tooltip value for such a pair with the same studios in both: this chart's number, then the other chart's for the same day.
+  const both = fmt => dp => {
+    const other = partnerOf(dp.chart), key = n => n.replace('Hacksaw Gaming', 'Hacksaw');
+    const ds = other && other.data.datasets.find(d => key(d.label) === key(dp.dataset.label)), p = ds && ds.data.find(q => q.x === dp.parsed.x);
+    return fmt(dp.parsed.y) + (p ? ` · ${other.$source} ${other.$tt.fmt(p.y)}` : '');
+  };
   const linked = {
     id: 'linked',
     afterEvent(chart) {
-      const other = chart.$partner;
+      const other = partnerOf(chart);
       if (!other) return;
       const hit = chart.getActiveElements(), card = chart.canvas.closest('.card'), line = card.querySelector('.xline');
       const x = hit.length ? chart.data.datasets[hit[0].datasetIndex].data[hit[0].index].x : null, dots = [];
@@ -1086,6 +1122,32 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     show();
   }
 
+  // Charts that share a hover line but whose histories start on different days: they open on the days both have, and a slider under
+  // them goes back to the first day of the longer one. Once the extra days are few beside the shared ones, all are shown at once.
+  function growHistory(ids, from) {
+    const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean);
+    if (charts.length < 2 || !isFinite(from)) return;
+    const { min: first, max: last } = charts[0].scales.x, extra = Math.round((from - first) / DAY);
+    if (extra <= 0.3 * (last - from) / DAY) return;
+    const bar = document.createElement('label');
+    bar.className = 'slide';
+    bar.innerHTML = `<input type="range" min="0" max="${extra}" step="1" value="${extra}" aria-label="First day shown in the charts"><span></span>`;
+    charts[charts.length - 1].canvas.parentElement.after(bar);
+    const input = bar.firstChild, show = () => {
+      const start = first + input.value * DAY;
+      bar.lastChild.textContent = `Showing ${fmtDay(start)} to ${fmtDay(last)}. ` +
+        (start > first ? `Drag the slider to the left to go back to ${fmtDay(first)}.` : `Spindex's numbers start on ${fmtDay(from)}.`);
+      for (const c of charts) { c.options.scales.x.min = start; c.update('none'); }
+    };
+    input.addEventListener('input', show);
+    show();
+  }
+  // The first and last day of two daily sources together, and the first day both have.
+  const spanOf = (a, b) => {
+    const s = [a, b].map(m => [...m.keys()]).filter(d => d.length);
+    return s.length ? { minX: Math.min(...s.flat()), maxX: Math.max(...s.flat()), shared: Math.max(...s.map(d => Math.min(...d))) } : {};
+  };
+
   function showEmpty(box) {
     box.hidden = true;
     const e = box.nextElementSibling;
@@ -1105,7 +1167,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     // opt.under: the id of the chart right above. This one copies its time axis and plot edges, so a moment sits at the same place in both.
     const up = opt.under && Chart.getChart(document.getElementById(opt.under));
     const minX = Math.min(opt.minX ?? Infinity, up ? up.scales.x.min : Infinity, ...xs); // minX: line up with other charts
-    const maxX = Math.max(up ? up.scales.x.max : -Infinity, ...xs);
+    const maxX = Math.max(opt.maxX ?? -Infinity, up ? up.scales.x.max : -Infinity, ...xs);
     const labelW = Math.max(...full.map(s => textW(s.name, F_LABEL) + 6 + textW(fmt(s.points[s.points.length - 1].y), F_VALUE))) + 36;
     const ends = up ? up.$right > 0 : full.length <= 5 && box.clientWidth - labelW >= 380; // otherwise a legend above, so the plot keeps its width
     // Longer end labels than the chart above has room for: the canvas reaches into the card's margin, so the plot keeps the same right edge.
@@ -1115,6 +1177,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       box.insertAdjacentHTML('beforebegin', '<div class="legend">' +
         full.map(s => `<span><i style="background:${css(s.color)}"></i>${esc(s.name)}</span>`).join('') + '</div>');
     }
+    // opt.yRoom: the widest value beside the plot. Fixed, so the plot of a chart under this one stays lined up whatever the values.
+    const yWidth = opt.yRoom ? Math.ceil(textW(opt.yRoom, F_TICK)) + 20 : 0;
     const chart = new Chart(canvas, {
       type: 'line',
       data: { datasets: full.map(s => ({
@@ -1131,7 +1195,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
           y: { beginAtZero: !opt.noZero, grace: '14%', border: { display: false },
                // When values go below zero, the zero line stands out from the other lines.
                grid: { color: c => css(c.tick && c.tick.value === 0 && c.chart.scales.y.min < 0 ? '--axis' : '--grid') },
-               afterFit: axis => { if (up) axis.width = up.scales.y.width; },
+               afterFit: axis => { if (up) axis.width = up.scales.y.width; else if (yWidth) axis.width = yWidth; },
                ticks: { maxTicksLimit: 6, padding: 10, callback: opt.tick || tickNum } }
         }
       },
@@ -1140,6 +1204,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     chart.$tt = { fmt, val: opt.val, title: dp => (opt.readings ? fmtWhen(dp.parsed.x) : fmtDay(dp.parsed.x)) };
     chart.$tol = opt.readings ? 50 * 60000 : 0;
     chart.$right = ends ? right : 0;
+    chart.$source = opt.source;
   }
 
   // One date so far: a big number for one series, or bars (biggest first) for several.
@@ -1352,11 +1417,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   // Per single day.
   (function perDay() {
     if (dayAll.size < 2) { document.querySelectorAll('.day-card').forEach(c => { c.hidden = true; }); return; }
-    const lines = [['Hacksaw', '--series-1', dayOwn]].concat(named.map(n => [n, providerColor(n), dayPlays(n)]),
-      [[RGS, '--series-2', rgsDay], [ENGINE, '--series-6', engineDay]]);
     lineChart('c-day-own', [{ name: 'Hacksaw', color: '--series-1', points: dayXY(dayOwn) }], { fmt: fmtNum });
     lineChart('c-day-total', [{ name: 'All studios', color: '--series-1', points: dayXY(dayAll) }], { fmt: fmtNum });
-    lineChart('c-day-share', lines.map(([name, color, m]) => ({ name, color, points: dayShare(m) })), { fmt: fmtShare, tick: tickPct });
     const groups = biggest.map(n => ({ name: n, m: dayPlays(n), c: providerColor(n) }))
       .concat([{ name: RGS, m: rgsDay, c: '--series-2' }, { name: ENGINE, m: engineDay, c: '--series-6' }]);
     miniTiles('day-tiles', groups.map(({ name, m, c }) => {
@@ -1379,7 +1441,14 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     const rivals = named.map(n => ({ name: n, color: providerColor(n), m: dayPlays(n) }));
     const engine = { name: ENGINE, color: '--series-6', m: engineDay };
     // All studios (1.3M a day) would flatten the rest, so it's a tile only.
-    lineChart('c-plays', [own].concat(rivals, [engine]).map(g => ({ name: g.name, color: g.color, points: dayXY(g.m) })), { fmt: fmtNum });
+    // Under it the same studios by Stake's own count, on the same dates, with one hover line through both.
+    const { minX, maxX, shared } = spanOf(dayAll, bhAll), shown = [own].concat(rivals, [engine]);
+    lineChart('c-plays', shown.map(g => ({ name: g.name, color: g.color, points: dayXY(g.m) })),
+      { fmt: fmtNum, minX, maxX, yRoom: '100M', source: 'Spindex', val: both(fmtNum) });
+    lineChart('c-stake-plays', shown.map(g => ({ name: g.name, color: g.color, points: bhAvgLine(bhMap(g === own ? 'Hacksaw Gaming' : g.name, 'bets')) })),
+      { fmt: fmtNum, under: 'c-plays', source: 'Stake', val: both(fmtNum) });
+    linkHover('c-plays', 'c-stake-plays');
+    growHistory(['c-plays', 'c-stake-plays'], shared);
     const rest = new Map([...dayAll].map(([x, v]) => [x, v - (dayOwn.get(x) || 0)]));
     const groups = [own, { name: 'All studios', color: '--text-secondary', m: dayAll }, { name: 'All studios except Hacksaw', color: '--text-secondary', m: rest }]
       .concat(rivals, [{ name: RGS, color: '--series-2', m: rgsDay }, engine]);
@@ -1429,29 +1498,57 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
 
   // Stake, from Bonushunt: shares of the money bet, each point one day (BH_WIN).
   (function stakeMoney() {
-    // Each view: one line per tracked studio plus 'Everyone else', and under it the newest day as a ranked list.
+    // Each view: one line per tracked studio plus 'Everyone else'. Its newest day is a ranked list in the side panel.
+    const { minX, maxX, shared } = spanOf(dayAll, bhAll), views = {};
     for (const m of ['bets', 'wagered_usd']) for (const ex of [false, true]) {
       const lines = BH_STUDIOS.filter(([n]) => !(ex && n === 'Stake Engine'))
         .map(([n, c]) => ({ name: n, color: c, width: n === 'Hacksaw Gaming' ? 2.75 : 2, points: stakeShare(n, ex, m) }))
         .concat([{ name: 'Everyone else', color: '--neutral', points: stakeShare(bhOthers, ex, m) }]);
-      lineChart(`c-ss-${m}-${ex ? 1 : 0}`, lines, { fmt: fmtShare, tick: tickPct });
-      const rank = document.getElementById(`c-ssr-${m}-${ex ? 1 : 0}`), x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
-      const rows = lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean)
-        .sort((a, b) => (a.name === 'Everyone else') - (b.name === 'Everyone else') || b.v - a.v);   // highest first, everyone else last
-      if (rows.length) barChart(rank, rows, { fmt: fmtShare, horizontal: true, rowHeight: 26, title: `${m === 'bets' ? 'Spins' : 'Amount bet'}, ${fmtDay(x)}` });
+      views[`${m}-${ex ? 1 : 0}`] = lines;
+      lineChart(`c-ss-${m}-${ex ? 1 : 0}`, lines, { fmt: fmtShare, tick: tickPct, minX, maxX, yRoom: '100%', source: 'Stake', val: both(fmtShare) });
+    }
+    // Under it the same by Spindex's count, on the same dates, with one hover line through both.
+    if (dayAll.size > 1) {
+      const tops = Object.keys(views).map(k => 'c-ss-' + k);
+      lineChart('c-day-share', [['Hacksaw', '--series-1', dayOwn]].concat(named.map(n => [n, providerColor(n), dayPlays(n)]),
+        [[RGS, '--series-2', rgsDay], [ENGINE, '--series-6', engineDay]]).map(([name, color, m]) => ({ name, color, points: dayShare(m) })),
+        { fmt: fmtShare, tick: tickPct, under: tops[0], source: 'Spindex', val: both(fmtShare) });
+      linkHover(tops, 'c-day-share');
+      growHistory([...tops, 'c-day-share'], shared);
     }
     // Every view is drawn while on screen, so each gets its full width; then all but the chosen one are hidden.
-    const view = { m: 'bets', e: '0' }, tg = document.getElementById('stake-toggles');
+    const view = { m: 'bets', e: '0', side: false }, tg = document.getElementById('stake-toggles'), side = document.getElementById('stake-side');
+    // The bars of the chosen view, drawn when the panel is open so they fit its width.
+    const drawSide = () => {
+      const canvas = document.getElementById('c-ssr'), old = Chart.getChart(canvas), lines = views[view.m + '-' + view.e];
+      if (old) old.destroy();
+      const x = Math.max(...lines.flatMap(l => l.points.map(p => p.x)));
+      const rows = lines.map(l => { const p = l.points.find(q => q.x === x); return p && { name: l.name, color: css(l.color), v: p.y }; }).filter(Boolean)
+        .sort((a, b) => (a.name === 'Everyone else') - (b.name === 'Everyone else') || b.v - a.v);   // highest first, everyone else last
+      const what = `Percentage of ${view.m === 'bets' ? 'slot spins' : 'money bet on slots'} at Stake` + (view.e === '1' ? ', without Stake Engine' : '');
+      document.getElementById('stake-side-day').textContent = fmtDay(x);
+      document.getElementById('stake-side-what').textContent = what + '.';
+      canvas.setAttribute('aria-label', `${what}, ${fmtDay(x)}`);
+      barChart(canvas, rows, { fmt: fmtShare, horizontal: true, rowHeight: 26, title: `${view.m === 'bets' ? 'Spins' : 'Amount bet'}, ${fmtDay(x)}` });
+    };
     const show = () => {
       document.querySelectorAll('#stake-card [data-view]').forEach(el => { el.hidden = el.dataset.view !== view.m + '-' + view.e; });
-      tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m ? b.dataset.m === view.m : b.dataset.e === view.e)));
+      tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',
+        String(b.dataset.side ? view.side : b.dataset.m ? b.dataset.m === view.m : b.dataset.e === view.e)));
+      side.hidden = !view.side;
+      document.getElementById('share-pair').classList.toggle('open', view.side);
+      if (view.side) drawSide();
     };
     tg.addEventListener('click', ev => {
       const b = ev.target.closest('button');
       if (!b) return;
-      if (b.dataset.m) view.m = b.dataset.m; else view.e = b.dataset.e;
+      if (b.dataset.side) view.side = !view.side; else if (b.dataset.m) view.m = b.dataset.m; else view.e = b.dataset.e;
       show();
     });
+    const close = () => { view.side = false; show(); tg.querySelector('[data-side]').focus({ preventScroll: true }); };
+    document.getElementById('stake-side-close').addEventListener('click', close);
+    side.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+    if (!bhDays.length) tg.querySelector('[data-side]').hidden = true;
     show();
     if (!bhDays.length) return;
     const x = bhDays[bhDays.length - 1], perDay = (n, m) => bhWeek(bhMap(n, m), x) / BH_WIN;
