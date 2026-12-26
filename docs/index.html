@@ -1122,8 +1122,8 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     show();
   }
 
-  // Charts that share a hover line but whose histories start on different days: they open on the days both have, and a slider under
-  // them goes back to the first day of the longer one. Once the extra days are few beside the shared ones, all are shown at once.
+  // Charts that share a hover line but whose histories start on different days: they open with every day of the longer one, and a
+  // slider under them zooms in on the days both have. Once the extra days are few beside the shared ones, there is no slider.
   function growHistory(ids, from) {
     const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean);
     if (charts.length < 2 || !isFinite(from)) return;
@@ -1131,12 +1131,12 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     if (extra <= 0.3 * (last - from) / DAY) return;
     const bar = document.createElement('label');
     bar.className = 'slide';
-    bar.innerHTML = `<input type="range" min="0" max="${extra}" step="1" value="${extra}" aria-label="First day shown in the charts"><span></span>`;
+    bar.innerHTML = `<input type="range" min="0" max="${extra}" step="1" value="0" aria-label="First day shown in the charts"><span></span>`;
     charts[charts.length - 1].canvas.parentElement.after(bar);
     const input = bar.firstChild, show = () => {
       const start = first + input.value * DAY;
       bar.lastChild.textContent = `Showing ${fmtDay(start)} to ${fmtDay(last)}. ` +
-        (start > first ? `Drag the slider to the left to go back to ${fmtDay(first)}.` : `Spindex's numbers start on ${fmtDay(from)}.`);
+        (start > first ? `Drag the slider to the left to go back to ${fmtDay(first)}.` : `Spindex's numbers start on ${fmtDay(from)}. Drag the slider to the right to zoom in on the newest days.`);
       for (const c of charts) { c.options.scales.x.min = start; c.update('none'); }
     };
     input.addEventListener('input', show);
