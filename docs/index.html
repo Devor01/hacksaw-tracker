@@ -1246,13 +1246,13 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     tile(label, fmt(cur.y), moved + fmtShort(cur.x), { draw: c => sparkline(c, name, pts, { fmt }) }, part);
   }
   weekTile('Hacksaw spins per day at Stake', bhAvgLine(bhMap('Hacksaw Gaming', 'bets')), fmtNum, 'Hacksaw at Stake');
-  weekTile('Amount bet per day on Hacksaw games at Stake', bhAvgLine(bhMap('Hacksaw Gaming')), fmtMoney, 'Hacksaw at Stake');
-  weekTile("Hacksaw's percentage of all slot spins at Stake", stakeShare('Hacksaw Gaming', false, 'bets'), fmtShare, 'Hacksaw at Stake');
-  weekTile('All slot spins per day at Stake', bhAvgLine(bhMap('All slots', 'bets')), fmtNum, 'All slots at Stake');
-  weekTile("Hacksaw's percentage of slot spins at crypto casinos (Spindex)", dayOwnShare, fmtShare, 'Hacksaw (Spindex)',
-    'Of the spins Spindex records, not of all spins.');
   weekTile('Hacksaw spins per day at crypto casinos (Spindex)', dayXY(dayOwn), fmtNum, 'Hacksaw (Spindex)',
     'Only a small part of all spins. Look at the change.');
+  weekTile("Hacksaw's percentage of all slot spins at Stake", stakeShare('Hacksaw Gaming', false, 'bets'), fmtShare, 'Hacksaw at Stake');
+  weekTile('All slot spins per day at Stake', bhAvgLine(bhMap('All slots', 'bets')), fmtNum, 'All slots at Stake');
+  weekTile('Amount bet per day on Hacksaw games at Stake', bhAvgLine(bhMap('Hacksaw Gaming')), fmtMoney, 'Hacksaw at Stake');
+  weekTile("Hacksaw's percentage of slot spins at crypto casinos (Spindex)", dayOwnShare, fmtShare, 'Hacksaw (Spindex)',
+    'Of the spins Spindex records, not of all spins.');
 
   document.getElementById('tiles').innerHTML = tiles.map((t, i) =>
     `<div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="delta">${t.sub}</div>` +
