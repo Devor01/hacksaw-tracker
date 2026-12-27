@@ -91,16 +91,15 @@
   .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin: -2px 8px 0 0; }
   .legend.chips i { width: 10px; height: 10px; border-radius: 3px; margin-top: -3px; }
   .caption { color: var(--text-secondary); font-size: 13px; margin: 10px 0 0; }
-  /* Under a chart whose history no longer fits at a readable width: drag to go back in time. */
+  /* The slider under a chart picks the days it shows. */
   .slide { display: block; margin: 12px 0 4px; color: var(--text-secondary); font-size: 13px; }
-  .slide input { display: block; width: 100%; margin: 0 0 6px; accent-color: var(--series-1); cursor: pointer; }
   /* Two handles on one track: only the handles take the pointer, so both can be reached. */
   .range { position: relative; height: 42px; margin: 0; }
   .range span { position: absolute; top: 24px; font-size: 12px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .range::before, .range i { content: ''; position: absolute; top: 9px; height: 6px; border-radius: 3px; }
   .range::before { left: 0; right: 0; background: var(--axis); }
   .range i { background: var(--series-1); }
-  .range input { position: absolute; inset: 0; height: 24px; margin: 0; appearance: none; -webkit-appearance: none; background: none; pointer-events: none; }
+  .range input { position: absolute; inset: 0; width: 100%; height: 24px; margin: 0; cursor: pointer; appearance: none; -webkit-appearance: none; background: none; pointer-events: none; }
   .range input::-webkit-slider-runnable-track { background: none; }
   .range input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--series-1); border: 3px solid var(--surface-1); box-shadow: 0 0 0 1.5px var(--series-1); pointer-events: auto; cursor: ew-resize; touch-action: none; }
   .range input::-moz-range-track { background: none; }
@@ -1124,49 +1123,21 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     ticks: { callback(v) { return tickTime(v, (this.max - this.min) / DAY); }, maxRotation: 0, autoSkipPadding: 20, padding: 6 },
     grid: { display: false }, border: { color: css('--axis') } });
 
-  // Charts with many lines or many readings a day stay readable however long their history gets: once it no longer fits at perDay
-  // pixels a day, they open on their newest days (at least minDays) and a slider under them goes back to the first one. Nothing is
-  // averaged or left out. Charts given together move together.
-  function slideHistory(ids, { perDay, minDays, onWindow }) {
-    const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean);
-    if (!charts.length) return;
-    const lead = charts[0], first = lead.scales.x.min, last = lead.scales.x.max, box = lead.canvas.parentElement;
-    const bar = document.createElement('label');
-    bar.className = 'slide'; bar.hidden = true;
-    bar.innerHTML = '<input type="range" min="0" step="1" aria-label="Days shown in the chart"><span></span>';
-    charts[charts.length - 1].canvas.parentElement.after(bar);
-    const input = bar.firstChild, text = bar.lastChild;
-    let back = 0, shown = first + '|' + last; // back = days between the newest day and the right edge
-    const show = () => {
-      if (!box.clientWidth) return; // hidden for now
-      const days = Math.max(minDays, Math.floor((box.clientWidth - lead.width + lead.chartArea.width) / perDay)), over = Math.ceil((last - first) / DAY) - days;
-      const most = over > 0.15 * days ? over : 0; // a few days too many are squeezed in: no slider for those
-      back = Math.min(back, most);
-      const to = last - back * DAY, from = back === most ? first : to - days * DAY;
-      bar.hidden = !most; input.max = most; input.value = most - back;
-      text.textContent = `Showing ${new Date(from).getUTCFullYear() === new Date(to).getUTCFullYear() ? fmtShort(from) : fmtDay(from)} to ${fmtDay(to)}. Drag the slider to go back to ${fmtDay(first)}.`;
-      if (shown === from + '|' + to) return;
-      shown = from + '|' + to;
-      for (const c of charts) { c.options.scales.x.min = from; c.options.scales.x.max = to; }
-      if (onWindow) onWindow(from, to);
-      for (const c of charts) c.update('none');
-    };
-    input.addEventListener('input', () => { back = input.max - input.value; show(); });
-    new ResizeObserver(show).observe(box);
-    show();
-  }
-
-  // Charts that share a hover line: a slider under them with a handle at each end picks the days they show, at least a week. They open
-  // on everything. Each handle's date stands under it.
-  function pickDays(ids) {
+  // A slider with a handle at each end picks the days shown, at least a week. Each handle's date stands under it. Charts given
+  // together move together. They open on everything; with perDay (pixels a day a chart needs to stay readable), a history that no
+  // longer fits opens on its newest days instead, at least minDays. Nothing is averaged or left out.
+  function pickDays(ids, { perDay, minDays, onWindow } = {}) {
     const charts = ids.map(id => Chart.getChart(document.getElementById(id))).filter(Boolean), WEEK_DAYS = 7;
     if (!charts.length) return;
-    const { min: first, max: last } = charts[0].scales.x, total = Math.round((last - first) / DAY);
+    const lead = charts[0], { min: first, max: last } = lead.scales.x, day0 = Math.floor(first / DAY), total = Math.floor(last / DAY) - day0;
     if (total < 2 * WEEK_DAYS) return;
+    // Several readings a day: the last day picked is shown to its end.
+    const whole = charts.some(c => c.data.datasets.some(ds => ds.data.some(p => p.x % DAY))) ? DAY : 0;
+    const fits = perDay ? Math.max(minDays, Math.floor(lead.chartArea.width / perDay)) : Infinity, open = total > 1.15 * fits ? total - fits : 0;
     const bar = document.createElement('div');
     bar.className = 'slide';
     bar.innerHTML = '<div class="range"><i></i>' + ['First', 'Last'].map((n, k) =>
-      `<input type="range" min="0" max="${total}" step="1" value="${k * total}" aria-label="${n} day shown in the charts">`).join('') + '<span></span><span></span></div>';
+      `<input type="range" min="0" max="${total}" step="1" value="${k ? total : open}" aria-label="${n} day shown in the charts">`).join('') + '<span></span><span></span></div>';
     charts[charts.length - 1].canvas.parentElement.after(bar);
     const [a, b] = bar.querySelectorAll('input'), [da, db] = bar.querySelectorAll('span'), track = bar.firstChild, fill = bar.querySelector('i');
     // Dates centred under their handles, kept inside the track and apart from each other.
@@ -1181,13 +1152,14 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
     new ResizeObserver(placeDates).observe(track);
     const show = moved => {
       if (moved === a) a.value = Math.min(+a.value, b.value - WEEK_DAYS); else b.value = Math.max(+b.value, +a.value + WEEK_DAYS);
-      const start = first + a.value * DAY, end = first + b.value * DAY;
+      const from = (day0 + +a.value) * DAY, to = (day0 + +b.value) * DAY, start = Math.max(first, from), end = Math.min(last, to + whole);
       // The line between the handles. A handle is 20 px wide and stops at the ends of the track, so its middle runs 10 px short of them.
       const at = v => `calc(10px + (100% - 20px) * ${v / total})`;
       fill.style.left = at(+a.value); fill.style.right = at(total - b.value);
       a.style.zIndex = +a.value > total / 2 ? 2 : 1; b.style.zIndex = +a.value > total / 2 ? 1 : 2; // close together at one end: the one that can still move is on top
-      for (const [el, t] of [[a, start], [b, end]]) el.setAttribute('aria-valuetext', fmtDay(t));
-      da.textContent = fmtDots(start); db.textContent = fmtDots(end); placeDates();
+      for (const [el, t] of [[a, from], [b, to]]) el.setAttribute('aria-valuetext', fmtDay(t));
+      da.textContent = fmtDots(from); db.textContent = fmtDots(to); placeDates();
+      if (onWindow) onWindow(start, end);
       for (const c of charts) {
         // A chart without any numbers on these days says so, instead of showing an empty scale.
         c.$none = !c.data.datasets.some(ds => ds.data.some(p => p.x >= start && p.x <= end));
@@ -1919,7 +1891,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
         `<p class="caption">The ${list.length - outside} most played games ${S.perDay ? 'on' : 'in the'} ${S.dayText(lastX)}` +
         (outside ? `, and ${outside} that left the top 20 in the last 30 days.` : '.') +
         (S.estNote ? ' ' + S.estNote : '') + '</p>');
-      slideHistory([canvas.id], { perDay: 16, minDays: 31, onWindow: (from, to) => { scaleTo(from, to); chart.options.scales.y.min = lo; chart.options.scales.y.max = hi; } });
+      pickDays([canvas.id], { perDay: 16, minDays: 31, onWindow: (from, to) => { scaleTo(from, to); chart.options.scales.y.min = lo; chart.options.scales.y.max = hi; } });
       keyRows = [...document.querySelectorAll(`#topgames-key${sfx} > div`)];
       keyRows.forEach((el, i) => {
         el.addEventListener('mouseenter', () => pick(chart, i));
@@ -1978,7 +1950,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
   lineChart('c-lang', languageSeries(), { readings: READINGS });
   lineChart('c-kickshare', [{ name: 'Slots', color: '--series-1', hourly: !READINGS, points: kickSlotsShare() }],
     { fmt: fmtPct, tick: tickPct, readings: READINGS });
-  for (const id of ['c-lang', 'c-kickshare']) slideHistory([id], { perDay: 28, minDays: 10 });
+  for (const id of ['c-lang', 'c-kickshare']) pickDays([id]);
 
   // Kick and Twitch: viewers, and under them each platform's percentage of the two combined (from the first Twitch reading on).
   // One hover line runs through both charts, and either one's tooltip gives the viewers and the percentage.
@@ -1998,7 +1970,7 @@ document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script
       { name: 'Twitch', color: '--series-2', hourly: true, points: share }
     ], { fmt: fmtPct, tick: tickPct, readings: READINGS, under: 'c-streams', val });
     linkHover('c-streams', 'c-platshare');
-    slideHistory(['c-streams', 'c-platshare'], { perDay: 28, minDays: 10 });
+    pickDays(['c-streams', 'c-platshare']);
   })();
 
   // ---- context ------------------------------------------------------------------------
