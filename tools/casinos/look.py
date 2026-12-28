@@ -1,5 +1,6 @@
 """Looks for Hacksaw on a site: its own page list, then the pages behind it or behind its front page, then a browser for what a script can't
-read. Every step leaves a receipt. bash run.sh LIST.csv NAME     (columns site, country; NAME says which computer looked)"""
+read. Every step leaves a receipt. bash run.sh LIST.csv NAME     (columns site, country; NAME says which computer looked)
+bash run.sh found NAME = opens the pages that searches found, at casinos without proof"""
 import collections, concurrent.futures as cf, csv, html, re, sys, time, urllib.parse
 from common import *
 from verify import receipt, unread
@@ -55,11 +56,20 @@ def look(s, country, by):                      # -> site, country, best result, 
         return s, country, best, later[:1] if best == 'lead' else later[:2]
     except Exception as x: return s, country, unread('page', s, country, 'https://%s/' % s, 'stopped: %s %s' % (type(x).__name__, x), by), []
 
+def follow(r, by):                             # a page that a search found: open it once
+    try: x, fin, _ = read(r['page_url'], r['site'], r['country'], by); return r['site'], r['country'], x, [] if x in ('has', 'unread') else [fin]
+    except Exception as e: return r['site'], r['country'], unread('page', r['site'], r['country'], r['page_url'], 'stopped: %s %s' % (type(e).__name__, e), by), []
+
+def found():                                   # pages from a search that weren't opened yet, at casinos without proof
+    R = [r for r in rows('receipts.csv') if r['rules'] == RULES]; bare = lambda u: re.sub(r'^https?://(www\.)?|/$', '', u)
+    seen = {bare(r['page_url']) for r in R if r['how'] in ('page', 'browser')}; done = {(r['site'], r['country']) for r in R if r['result'] == 'has'}
+    return list({(r['site'], r['country']): r for r in R if r['how'] == 'search' and r['result'] == 'lead' and bare(r['page_url']) not in seen and (r['site'], r['country']) not in done}.values())
+
 def write(work, L): (work / 'browser.txt').write_text(''.join('%s\t%s\t%s\n' % l for l in L), encoding='utf-8')
 
 def first(f, by, work):
-    T = list(csv.DictReader(open(ROOT / f, encoding='utf-8'))); t0 = time.time()
-    with cf.ThreadPoolExecutor(20) as ex: R = list(ex.map(lambda t: look(t['site'], t['country'], by), T))
+    T, go = (found(), lambda r: follow(r, by)) if f == 'found' else (list(csv.DictReader(open(ROOT / f, encoding='utf-8'))), lambda t: look(t['site'], t['country'], by)); t0 = time.time()
+    with cf.ThreadPoolExecutor(20) as ex: R = list(ex.map(go, T))
     write(work, [(u, s, c) for s, c, _, L in R for u in L])
     print('by script:', len(R), 'sites,', dict(collections.Counter(r for _, _, r, _ in R)), 'in %d s' % (time.time() - t0), flush=True)
 

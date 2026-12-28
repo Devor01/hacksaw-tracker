@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATA, EVID = ROOT / 'data', ROOT / 'evidence'
 UA = 'hacksaw-tracker/1.0 (personal market research)'
-RULES = '4'                                    # raise this when a rule changes: older receipts then stop counting
+RULES = '5'                                    # raise this when a rule changes: older receipts then stop counting
 RECEIPT = 'checked_utc,country,site,result,how,full_list,game,others,page_url,evidence,by,rules,note'.split(',')
 LOCK, RLOCK, ROBOTS = threading.Lock(), threading.Lock(), {}
 
@@ -79,7 +79,7 @@ def hint(x):                                   # anything that looks like Hacksa
 
 # ---- what a page shows ----
 WRONG_PAGE = re.compile(r'(?i)/(blog|news|noticias|nyheder|reviews?|slot-reviews|free-slots|free-games|demos?|guides?|artikel|magazin|ratgeber|promo\w*|help|terms|tag|author)(/|$)')
-LANG = {'UK': 'en uk gb en-gb', 'DK': 'da dk en da-dk en-dk', 'DE': 'de en de-de en-de', 'ES': 'es en ca es-es', 'ON': 'en ca fr on en-ca ca-en ca-fr fr-ca'}
+LANG = {'UK': 'en uk gb en-gb', 'DK': 'da dk en da-dk en-dk', 'DE': 'de en de-de en-de', 'ES': 'es en ca es-es', 'ON': 'en fr on en-on ca-on'}      # Ontario: /en-ca/ is all of Canada
 EXCEPT = {(r['site'], r['country']): r['why'] for r in rows('exceptions.csv')}
 
 def unfit(u, country, s):                      # why a page can never prove anything for this site and country
@@ -165,7 +165,10 @@ def get(u, cap=6_000_000, wait=12):
     except urllib.error.HTTPError as e: return e.code, b'', u
     except Exception as e: return reason(e), b'', u
 
+OFF = {r['site'] for r in rows('off_limits.csv')}
+
 def robots(u):                                 # -> may it be opened by script, why not, the text of robots.txt
+    if any(on_site(u, s) for s in OFF): return False, 'off limits: see off_limits.csv', ''
     b = urllib.parse.urlsplit(u); k = b.scheme + '://' + b.netloc
     with RLOCK: r = ROBOTS.get(k)
     if not r:
