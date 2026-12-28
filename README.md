@@ -62,4 +62,7 @@ Everything saved is in `data/`. Apart from the list of events, every row is one 
 - `config.json` has the settings: which studios belong to Hacksaw's OpenRGS platform or to Stake Engine, which casinos
   Spindex follows, and when the next reports come.
 - `agent/spindex-daily.md` has the steps of the daily Spindex reading. `tools/spindex_read.py` turns it into data.
+- `collectors/which_casinos.ps1` is a one-time test: can the computers that run this read casinos' own pages? The scripts in
+  `tools/casinos/` look for Hacksaw's games at twelve casinos. The results are in `data/casinos/checks.csv`, and the page
+  doesn't use them.
 - To see the page on your own computer: `python3 -m http.server 8080 --directory docs`, then open http://localhost:8080.
