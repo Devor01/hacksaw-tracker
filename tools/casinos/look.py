@@ -16,7 +16,7 @@ def page_list(s, end):                         # -> the pages the site itself li
         u = q.pop(0)
         if u in seen or not u.startswith('http'): continue
         seen.add(u)
-        if not robots(u)[0]: continue
+        if 'forbids' in robots(u)[1]: continue     # a list the site itself names may be read, also when it is kept at another address
         st, d, _ = get(u, wait=9); x = d.decode('utf-8', 'replace') if st == 200 else ''
         L = [l.strip().replace('&amp;', '&') for l in re.findall(r'<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+)', x)]
         if '<sitemapindex' in x[:3000].lower(): q = sorted(set(L), key=lambda l: 0 if re.search(r'(?i)game|slot|casino|spiel|juego|play|automat|provider', l) else 1)[:20] + q
