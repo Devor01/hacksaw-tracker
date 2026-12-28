@@ -3,7 +3,6 @@ read. Every step leaves a receipt. bash run.sh LIST.csv NAME     (columns site, 
 import collections, concurrent.futures as cf, csv, html, re, sys, time, urllib.parse
 from common import *
 from verify import receipt, unread
-LOBBY = re.compile(r'(?i)/(online-|video-|casino-|slot-)?(slots?|slot-games|casino|casino-games|games|spilleautomater|spilleautomat|tragaperras|spielautomaten|automatenspiele|spiele|juegos)(-online)?/?$')
 RANK = ['unread', 'nothing', 'none', 'hint', 'lead', 'has']
 
 def page_list(s, end):                         # -> the pages the site itself lists, why not, the name it answers to

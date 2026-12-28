@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DATA, EVID = ROOT / 'data', ROOT / 'evidence'
 UA = 'hacksaw-tracker/1.0 (personal market research)'
-RULES = '3'                                    # raise this when a rule changes: older receipts then stop counting
+RULES = '4'                                    # raise this when a rule changes: older receipts then stop counting
 RECEIPT = 'checked_utc,country,site,result,how,full_list,game,others,page_url,evidence,by,rules,note'.split(',')
 LOCK, RLOCK, ROBOTS = threading.Lock(), threading.Lock(), {}
 
@@ -91,6 +91,8 @@ def unfit(u, country, s):                      # why a page can never prove anyt
     return EXCEPT.get((s, country)) or EXCEPT.get((s, '*')) or ''
 
 LISTS = re.compile(r'(?i)/(?:game-|slot-|casino-)?(providers?|software|studios?|hersteller|anbieter|spielehersteller|proveedores|leverandoerer|spiludviklere|spiludbydere|a-?to?-?z|all-games|all-slots|alle-spiele|alle-slots)/?$')
+LOBBY = re.compile(r'(?i)/(online-|video-|casino-|slot-)?(slots?|slot-games|casino|casino-games|games|spilleautomater|spilleautomat|tragaperras|spielautomaten|automatenspiele|spiele|juegos)(-online)?/?$')
+STUDIO = re.compile(r'(?:checkbox-)?hacksaw(?:-gaming)?(?:-(?:unchecked|checked|logo|image|icon|slots?|games?|\d+))*')      # Hacksaw as an entry of its own in a list or filter
 
 # Is this page that country's version of the site? One .com address often serves many countries, and shows each its own games.
 ENDING = {'UK': '.uk', 'DK': '.dk', 'DE': '.de', 'ES': '.es'}      # not Ontario: .ca is all of Canada
@@ -122,17 +124,19 @@ def pieces(page):                              # every separate piece of visible
     for x in heads(p): a += re.split(r'\s+[|–—·•-]\s+|:\s', x)
     return [t for t in (re.sub(r'\s+', ' ', html.unescape(x)).strip() for x in re.split(r'<[^>]+>', p) + a) if t]
 
-def judge(u, items, country, s, here=True):    # -> result, game, other names seen, full list of studios or not. here: is the page for this country?
+def judge(u, items, country, s, here=True):    # -> result, game, other names seen, full list of studios?, only one game's page?   here: is the page for this country?
     items = list(dict.fromkeys(items)); named = any('hacksaw' in slug(x) for x in items)
     seen = {g for g in map(title, items) if g}; many = sorted((g for g in seen if several(g)), key=lambda g: (slug(g) not in OWN, g))
     others = {o for o in map(other, items) if o}; full = here and bool(LISTS.search(urllib.parse.urlsplit(u).path)) and len({o for o in others if o in OTHER_STUDIOS}) >= 8
     mine = title(last(u))
     if not unfit(u, country, s):
-        g = mine if mine in seen and (named or slug(mine or '') in OWN) else many[0] if len(many) >= 3 and (named or slug(many[0]) in OWN) else None
-        if g: return 'has' if here else 'lead', g, len(others), full
+        g = mine if mine in seen and (named or slug(mine or '') in OWN) else None; own = sorted(g for g in seen if slug(g) in OWN); path = urllib.parse.urlsplit(u).path; shop = bool(LISTS.search(path) or LOBBY.search(path))
+        lots = len(many) >= 3 and (named or bool(own)) or shop and bool(own)      # on a list of games, one name only Hacksaw uses is enough
+        if g or lots: return 'has' if here else 'lead', g or (own or many)[0], len(others), full, not lots
+        if here and (shop or path in ('', '/')) and (own or any(STUDIO.fullmatch(slug(x)) for x in items)): return 'lead', own[0] if own else 'Hacksaw', len(others), full, False
     h = (many or [None])[0] or ('Hacksaw' if named else None) or next((x for x in map(hint, items + [last(u)]) if x), None)
-    if h: return 'hint', h, len(others), full
-    return ('none' if len(others) >= 5 else 'nothing'), '', len(others), full
+    if h: return 'hint', h, len(others), full, False
+    return ('none' if len(others) >= 5 else 'nothing'), '', len(others), full, False
 
 CLOSED = re.compile(r"(?i)just a moment|verify you are human|are you a robot|access denied|attention required|available (?:in|from) your (?:region|country|location)|restricted (?:country|region|territory)|nicht in ihrem land|no disponible en tu|is unavailable we.ll be back")
 def closed(items): t = ' '.join(items); m = CLOSED.search(t) if len(t) < 3000 else None; return m[0] if m else ''
