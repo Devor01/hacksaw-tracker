@@ -81,3 +81,33 @@ function Invoke-Json {
         }
     }
 }
+
+# GET from Bonushunt. It normally answers within a second, but now and then it takes a request and never answers, and some
+# connections get that on most of their requests while others get none (1 Jan 2027). So: many short tries. A try ends
+# after 6 seconds, every fifth after 15 in case an answer is only slow, and there are at most 8 a minute. One collector
+# starts no try later than 5 minutes after its own start, so a dead site can't push the run over its time limit and
+# lose what the other collectors read. A refusal (4xx) is final, except 'timed out' and 'too many requests'.
+$BonushuntUntil = (Get-Date).AddMinutes(5)
+function Invoke-Bonushunt([string]$Path) {
+    $params = @{ Uri = "https://bonushunt.gg/api/public/provider-analytics/$Path"; UserAgent = $UserAgent; UseBasicParsing = $true }
+    # From PowerShell 7.4 on TimeoutSec ends when the answer starts; this one covers an answer that stops halfway.
+    $both = (Get-Command Invoke-RestMethod).Parameters.ContainsKey('OperationTimeoutSeconds')
+    for ($try = 1; ; $try++) {
+        $params.TimeoutSec = if ($try % 5 -eq 0) { 15 } else { 6 }
+        if ($both) { $params.OperationTimeoutSeconds = $params.TimeoutSec }
+        try {
+            $res = Invoke-RestMethod @params
+            if ($try -gt 1) { Write-Host "  bonushunt: answered on try $try" }
+            return $res
+        } catch {
+            $err = $_
+            $code = 0
+            try { $code = [int]$err.Exception.Response.StatusCode } catch { $code = 0 }
+            Write-Host "  bonushunt: try $try failed: $($err.Exception.Message)"
+            if ($code -ge 400 -and $code -lt 500 -and $code -ne 408 -and $code -ne 429) { throw $err }
+            $wait = if ($code -eq 429) { 30 } elseif ($code) { 10 } else { 2 }   # longer after an error than after silence
+            if ((Get-Date).AddSeconds($wait) -gt $BonushuntUntil) { throw $err }
+            Start-Sleep -Seconds $wait
+        }
+    }
+}

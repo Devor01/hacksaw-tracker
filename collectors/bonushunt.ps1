@@ -58,7 +58,7 @@ $sets = @(); $days = $null
 for ($b = 0; $b -lt $studios.Count; $b += 4) {
     $batch = @($studios[$b..([math]::Min($b + 3, $studios.Count - 1))])
     $query = ($batch | ForEach-Object { 'studio=' + [uri]::EscapeDataString($_) }) -join '&'
-    $res = Invoke-Json -Uri "https://bonushunt.gg/api/public/provider-analytics/compare?engine=1&$query"
+    $res = Invoke-Bonushunt "compare?engine=1&$query"
     $d = @($res.days | ForEach-Object { ConvertTo-DateKey $_ })
     if ($d.Count -eq 0) { throw 'bonushunt: the answer holds no days' }
     if ($null -eq $days) {

@@ -39,7 +39,7 @@ foreach ($w in @('day', 'week', 'month')) {
     for ($try = 1; $try -le 3; $try++) {
         $offset = 0; $total = $null
         do {
-            $res = Invoke-Json -Uri "https://bonushunt.gg/api/public/provider-analytics/games?$q&window=$w&sort=bets&desc=1&offset=$offset&limit=100"
+            $res = Invoke-Bonushunt "games?$q&window=$w&sort=bets&desc=1&offset=$offset&limit=100"
             if ($null -eq $total) { $total = [int]$res.total }
             foreach ($g in @($res.rows)) {
                 if ($g.provider -ne $Studio -or $seen.ContainsKey($g.slug)) { continue }
